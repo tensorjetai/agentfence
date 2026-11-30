@@ -1,2 +1,5 @@
 pnpm-lock.yaml
 packages/analyzer/test/real-world/fixtures/
+
+# Dependabot rewrites its own config with double quotes, which conflicts with singleQuote.
+.github/dependabot.yml

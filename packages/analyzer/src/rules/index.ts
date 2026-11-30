@@ -142,7 +142,7 @@ export function evaluateRules(
         (!ref || emptyInputRef) &&
         workflow.triggers.some((trigger) => trigger.event === "pull_request");
       const untrusted = untrustedRefExpr || defaultPullRequestCheckout;
-      if (untrusted && (privilege.length > 0 || jobSecrets)) {
+      if (untrusted && (hasWritePrivilege(permissions) || jobSecrets)) {
         findings.push(
           makeFinding(
             "AF003",
@@ -291,6 +291,21 @@ function privilegeContext(permissions: PermissionMap | undefined): string[] {
 
 function excessivePermissions(permissions: PermissionMap | undefined): boolean {
   return privilegeContext(permissions).length > 0;
+}
+
+// AF003's gate must mean "this job can actually change something", not "this job has
+// a permission context". privilegeContext() intentionally reports
+// `default-permissions` for an omitted `permissions:` key so findings can show the
+// context; using its length as a privilege test made every `pull_request`-triggered
+// checkout with no explicit `ref` a critical AF003 — including read-only CI jobs such
+// as a mypy type-check (`actions/checkout@v4` + `run: mypy`), which is the mainstream
+// PR CI pattern. Omitted permissions now count as privileged only when the job also
+// receives secrets, which the caller checks separately.
+function hasWritePrivilege(permissions: PermissionMap | undefined): boolean {
+  if (permissions === undefined) return false;
+  if (permissions === "write-all") return true;
+  if (permissions === "read-all") return false;
+  return Object.values(permissions).some((value) => value === "write");
 }
 
 function agentHasSecrets(job: WorkflowJob, agent: WorkflowStep): boolean {

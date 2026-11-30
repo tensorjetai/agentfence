@@ -968,6 +968,58 @@ jobs:
   x:
     steps:
       - uses: actions/checkout@v5
+        env:
+          TOKEN: \${{ secrets.DEPLOY_TOKEN }}
+`,
+      ["AF003"],
+    );
+  });
+
+  it("AF003 does not fire on read-only pull_request CI jobs", () => {
+    // Regression: a plain PR type-check job (no `permissions:` key, no explicit
+    // `ref`, no secrets, no agent) was reported as a critical AF003 because the
+    // rule treated an omitted `permissions:` map as privileged. Observed on real
+    // upstream CI (googleapis/python-genai `mypy.yml`).
+    expectNoRules(
+      `on:
+  pull_request:
+    branches:
+      - main
+jobs:
+  mypy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run mypy
+        run: mypy google/genai/
+`,
+    );
+    // Explicit read-only scopes stay clean.
+    expectNoRules(
+      `on: pull_request
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run lint
+`,
+    );
+    // Still fires once the read-only job receives secrets.
+    expectRules(
+      `on: pull_request
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./publish.sh
+        env:
+          PUBLISH_TOKEN: \${{ secrets.PUBLISH_TOKEN }}
 `,
       ["AF003"],
     );
@@ -1130,4 +1182,9 @@ function expectRules(source: string, expected: string[]): void {
   const rules = scan(source).findings.map((item) => item.ruleId);
   for (const rule of expected)
     expect(rules, `Expected ${rule}, received ${rules.join(", ")}`).toContain(rule);
+}
+
+function expectNoRules(source: string): void {
+  const rules = scan(source).findings.map((item) => item.ruleId);
+  expect(rules, `Expected no findings, received ${rules.join(", ")}`).toEqual([]);
 }

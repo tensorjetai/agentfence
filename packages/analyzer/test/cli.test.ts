@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runCli } from "../src/cli.js";
+import { analyzeLocalPaths, runCli } from "../src/cli.js";
 
 const fixture = "packages/analyzer/test/fixtures/providers/";
 const vulnerableWorkflow = `on: pull_request
@@ -19,6 +19,53 @@ jobs:
 `;
 
 describe("local CLI", () => {
+  it("records exact bytes from a clean local composite outside the requested directory", async () => {
+    const root = await mkdtemp(join(tmpdir(), "agentfence-inputs-"));
+    try {
+      const workflow = ".github/workflows/ci.yml";
+      const action = "tools/demo/action.yml";
+      await mkdir(join(root, ".github/workflows"), { recursive: true });
+      await mkdir(join(root, "tools/demo"), { recursive: true });
+      await writeFile(
+        join(root, workflow),
+        `on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./tools/demo
+`,
+      );
+      await writeFile(
+        join(root, action),
+        `runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo ready
+`,
+      );
+      const first = await analyzeLocalPaths([workflow], root);
+      expect(first.diagnostics).toEqual([]);
+      expect(first.inputs.scannedFiles.map(({ path }) => path)).toEqual([workflow, action]);
+      const originalDigest = first.inputs.scannedFiles[1]?.sha256;
+      await writeFile(
+        join(root, action),
+        `runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo changed
+`,
+      );
+      const second = await analyzeLocalPaths([workflow], root);
+      expect(second.inputs.scannedFiles[1]?.sha256).not.toBe(originalDigest);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("reports findings and a failing exit code as SARIF", async () => {
     const result = await runCli(["--format", "sarif", `${fixture}codex-vulnerable.yml`]);
     const report = JSON.parse(result.output);
@@ -58,7 +105,7 @@ describe("local CLI", () => {
   });
 
   it("prints the package version and exits successfully", async () => {
-    expect(await runCli(["--version"])).toEqual({ exitCode: 0, output: "0.1.5\n" });
+    expect(await runCli(["--version"])).toEqual({ exitCode: 0, output: "0.1.6\n" });
   });
 
   it("escapes terminal control characters in text output", async () => {

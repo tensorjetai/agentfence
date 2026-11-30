@@ -30,3 +30,34 @@ jobs:
       - run: pnpm build
       - run: pnpm benchmark:accuracy
       - run: pnpm audit --prod
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: scanner
+          persist-credentials: false
+      - name: Create caller repository with its own pnpm version
+        run: |
+          printf '%s\n' '{"packageManager":"pnpm@9.15.9"}' > package.json
+          mkdir -p .github/workflows
+          cat > .github/workflows/clean.yml <<'EOF'
+          on: workflow_dispatch
+          permissions: {}
+          jobs:
+            check:
+              runs-on: ubuntu-latest
+              steps:
+                - run: echo ok
+          EOF
+      - uses: ./scanner
+        id: scan
+      - name: Check SARIF and exit code
+        env:
+          SCAN_EXIT: ${{ steps.scan.outputs.exit-code }}
+          SARIF_PATH: ${{ steps.scan.outputs.sarif-file }}
+        run: |
+          test "$SCAN_EXIT" = 0
+          jq -e '.runs[0].invocations[0].executionSuccessful and (.runs[0].results | length == 0)' "$SARIF_PATH"

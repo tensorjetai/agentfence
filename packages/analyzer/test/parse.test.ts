@@ -11,6 +11,41 @@ describe("workflow parsers", () => {
     expect(workflow.jobs[0]?.steps[0]?.range.start.line).toBe(5);
   });
 
+  it("expands workflow aliases while keeping the alias location", () => {
+    const workflow = parseYamlWorkflow(
+      "x.yml",
+      `on: workflow_dispatch
+jobs:
+  source: &job
+    runs-on: ubuntu-latest
+    env: &settings
+      LANGUAGE: en
+    steps:
+      - run: echo ready
+  repeated: *job
+  other:
+    runs-on: ubuntu-latest
+    env: *settings
+    steps:
+      - run: echo ready
+`,
+    );
+    expect(workflow.completeness).toBe("complete");
+    expect(workflow.jobs.map(({ id }) => id)).toEqual(["source", "repeated", "other"]);
+    expect(workflow.jobs[1]?.steps[0]?.range.start.line).toBe(9);
+    expect(workflow.jobs[2]?.env).toEqual({ LANGUAGE: "en" });
+  });
+
+  it("rejects missing, recursive, and oversized alias expansions", () => {
+    expect(() => parseYamlWorkflow("x.yml", "jobs: *missing")).toThrow(/unresolved/);
+    expect(() => parseYamlWorkflow("x.yml", "jobs: &jobs {self: *jobs}")).toThrow(/recursive/);
+    expect(() =>
+      parseYamlWorkflow("x.yml", "base: &base [a, b, c]\na: *base\nb: *base", {
+        maxNodes: 13,
+      }),
+    ).toThrow(/node limit/);
+  });
+
   it("normalizes agentic Markdown frontmatter and instruction body", () => {
     const workflow = parseMarkdownWorkflow(
       "triage.md",

@@ -46,6 +46,7 @@ export type PermissionMap = Record<string, "read" | "write" | "none"> | "read-al
 export interface WorkflowInvocation {
   callerPath: string;
   callerJobId: string;
+  callPath?: Array<[path: string, jobId: string]> | undefined;
   callerIf?: string | undefined;
   inputs: Record<string, string>;
   inputReferences: Record<string, ExpressionReference[]>;

@@ -20,7 +20,13 @@ describe("local Action contract", () => {
     const build = action.runs.steps.find(
       (step: { name?: string }) => step.name === "Build scanner",
     );
-    expect(build.run).toContain('--dir "$AGENTFENCE_ACTION_PATH"');
+    expect(build["working-directory"]).toBe("${{ github.action_path }}");
+    expect(build.run).toContain("corepack pnpm install");
+    expect(
+      action.runs.steps.some((step: { uses?: string }) =>
+        step.uses?.startsWith("pnpm/action-setup"),
+      ),
+    ).toBe(false);
     expect(build.run).toContain("--frozen-lockfile --ignore-scripts");
   });
 });

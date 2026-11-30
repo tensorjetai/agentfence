@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, chmod, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, chmod, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TARGETS = [
@@ -100,6 +100,27 @@ async function stagePackage(analyzerDir, stageDir, sourcePkg, target) {
     filter: (src) => basename(src) !== ".DS_Store",
   });
 
+  const declarations = join(stageDir, "dist", "src");
+  const policyTypes = join(declarations, "policy-types.d.ts");
+  await cp(join(analyzerDir, "..", "policy", "dist", "types.d.ts"), policyTypes);
+  for (const name of await readdir(declarations, { recursive: true })) {
+    if (!name.endsWith(".d.ts")) continue;
+    const declaration = join(declarations, name);
+    const original = await readFile(declaration, "utf8");
+    if (!original.includes('"@agentfence/policy"')) continue;
+    const importPath = relative(dirname(declaration), policyTypes)
+      .split(sep)
+      .join("/")
+      .replace(/\.d\.ts$/, ".js");
+    await writeFile(
+      declaration,
+      original.replaceAll(
+        '"@agentfence/policy"',
+        JSON.stringify(importPath.startsWith(".") ? importPath : `./${importPath}`),
+      ),
+    );
+  }
+
   await cp(join(analyzerDir, "README.md"), join(stageDir, "README.md"));
   await cp(join(analyzerDir, "LICENSE"), join(stageDir, "LICENSE"));
 
@@ -147,7 +168,12 @@ async function main() {
       const stageDir = join(stagingRoot, folderName);
       await stagePackage(analyzerDir, stageDir, sourcePkg, target);
 
-      const args = packOnly ? ["pack", "--dry-run"] : ["publish", ...npmFlags];
+      const writeTarballs = npmFlags.some(
+        (flag) => flag === "--pack-destination" || flag.startsWith("--pack-destination="),
+      );
+      const args = packOnly
+        ? ["pack", ...(writeTarballs ? [] : ["--dry-run"]), ...npmFlags]
+        : ["publish", ...npmFlags];
       if (!packOnly && target.access && !args.includes("--access")) {
         args.push("--access", target.access);
       }

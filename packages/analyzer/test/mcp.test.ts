@@ -24,6 +24,28 @@ describe("MCP configuration analyzer", () => {
     expect(result.issues[0]?.range.start.line).toBeGreaterThan(1);
   });
 
+  it("accepts VS Code JSON with comments and trailing commas, preserving finding locations", () => {
+    const source = `{
+  // Example braces: }}
+  "servers": {
+    "demo": {
+      "command": "npx",
+      "args": ["-y", "demo-mcp",],
+    },
+  },
+}`;
+    const result = analyzeMcpConfiguration(".vscode/mcp.json", source);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]?.range.start.line).toBe(6);
+    expect(analyzeMcpConfiguration(".mcp.json", source).diagnostics[0]?.code).toBe(
+      "MCP_INVALID_JSON",
+    );
+    expect(analyzeMcpConfiguration(".vscode/mcp.json", '{"servers": /*').diagnostics[0]?.code).toBe(
+      "MCP_INVALID_JSON",
+    );
+  });
+
   it("does not flag version-pinned packages as safe or unsafe", () => {
     const result = analyzeMcpConfiguration(
       ".mcp.json",

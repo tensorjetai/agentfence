@@ -6,4 +6,11 @@ export * from "./providers/index.js";
 export * from "./reusable/index.js";
 export * from "./scan.js";
 export * from "./prepare.js";
-export { runCli } from "./cli.js";
+export {
+  analyzeLocalPaths,
+  formatScanSarif,
+  isBlockingFinding,
+  runCli,
+  scanExitCode,
+  type LocalScanReport,
+} from "./cli.js";

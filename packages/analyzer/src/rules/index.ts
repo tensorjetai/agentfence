@@ -44,9 +44,10 @@ export function evaluateRules(
     const permissions = effectivePermissions(workflow.permissions, job.permissions);
     const privilege = privilegeContext(permissions);
     const agents = job.steps.filter((step) => step.kind === "agent");
-    const jobSecrets = jobHasAnySecrets(job);
+    const occurrences = stepOccurrences(job);
+    const jobSecrets = jobHasAnySecrets(workflow, job);
     for (const agent of agents) {
-      const hasSecrets = agentHasSecrets(job, agent);
+      const hasSecrets = agentHasSecrets(workflow, job, agent);
       const trustedGate = hasTrustGate(workflow, job, agent);
       const paths = promptTaintPaths(workflow, job, agent);
       for (const path of paths) {
@@ -57,6 +58,7 @@ export function evaluateRules(
               "critical",
               workflow,
               agent,
+              occurrences.get(agent)!,
               path.source,
               path.sink,
               privilege,
@@ -71,6 +73,7 @@ export function evaluateRules(
               "critical",
               workflow,
               agent,
+              occurrences.get(agent)!,
               path.source,
               "agent secret context",
               privilege,
@@ -86,6 +89,7 @@ export function evaluateRules(
             "high",
             workflow,
             agent,
+            occurrences.get(agent)!,
             workflow.triggers.map((item) => item.event).join(", "),
             "privileged agent trigger",
             privilege,
@@ -100,6 +104,7 @@ export function evaluateRules(
             "high",
             workflow,
             agent,
+            occurrences.get(agent)!,
             "job permissions",
             "agent capability context",
             privilege,
@@ -118,6 +123,7 @@ export function evaluateRules(
             "critical",
             workflow,
             shell,
+            occurrences.get(shell)!,
             path.source,
             path.sink,
             privilege,
@@ -149,6 +155,7 @@ export function evaluateRules(
             "critical",
             workflow,
             checkout,
+            occurrences.get(checkout)!,
             ref || "default pull_request merge ref",
             `privileged job ${job.id}`,
             privilege,
@@ -172,18 +179,21 @@ export function evaluateRules(
     // Neither zizmor nor CodeQL models the agent step. Severity is `high`, not
     // `critical`: the default blockingSeverity is `critical`, so this surfaces in
     // reports without breaking existing CI.
-    if (agents.length > 0) {
-      for (const checkoutStep of job.steps.filter((step) =>
-        step.uses?.startsWith("actions/checkout@"),
-      )) {
-        if (persistsWorkflowCredential(checkoutStep)) {
+    const lastAgentIndex = job.steps.findLastIndex((step) => step.kind === "agent");
+    if (lastAgentIndex >= 0) {
+      for (const checkoutStep of job.steps.slice(0, lastAgentIndex)) {
+        if (
+          checkoutStep.uses?.startsWith("actions/checkout@") &&
+          persistsWorkflowCredential(checkoutStep)
+        ) {
           findings.push(
             makeFinding(
               "AF008",
               "high",
               workflow,
               checkoutStep,
-              "GITHUB_TOKEN persisted by actions/checkout",
+              occurrences.get(checkoutStep)!,
+              "Git credential persisted by actions/checkout",
               `agent step in job ${job.id}`,
               privilege,
               [
@@ -266,21 +276,45 @@ function appliesToFinding(
   return false;
 }
 
+function stepOccurrences(job: WorkflowJob): Map<WorkflowStep, string> {
+  const counts = new Map<string, number>();
+  return new Map(
+    job.steps.map((step) => {
+      const key = JSON.stringify(
+        step.id ? ["id", step.id] : [step.range.path, step.kind, step.name, step.uses ?? step.run],
+      );
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return [step, JSON.stringify([job.id, key, count])];
+    }),
+  );
+}
+
 function makeFinding(
   ruleId: RuleId,
   severity: Severity,
   workflow: WorkflowIR,
   step: WorkflowStep,
+  occurrence: string,
   source: string,
   sink: string,
   privilegeContext: string[],
   trace: Finding["trace"],
   suggestedPatch?: string,
 ): Finding {
-  const identity = [step.range.path, ruleId, source, sink].join("\0");
+  const caller = workflow.invocation;
+  const identity = JSON.stringify([
+    workflow.path,
+    caller?.callPath ?? (caller ? [[caller.callerPath, caller.callerJobId]] : []),
+    occurrence,
+    step.range.path,
+    ruleId,
+    source,
+    sink,
+  ]);
   const explanation = explanations[ruleId];
   return {
-    fingerprint: createHash("sha256").update(identity).digest("hex"),
+    fingerprint: `af2:${createHash("sha256").update(identity).digest("hex")}`,
     ruleId,
     severity,
     confidence: "high",
@@ -353,21 +387,25 @@ function hasWritePrivilege(permissions: PermissionMap | undefined): boolean {
   return Object.values(permissions).some((value) => value === "write");
 }
 
-function agentHasSecrets(job: WorkflowJob, agent: WorkflowStep): boolean {
-  const values = [
-    ...Object.values(job.env),
-    ...Object.values(agent.with),
-    ...Object.values(agent.env),
-  ];
-  return job.secrets.length > 0 || values.some(hasSecretReference);
+function agentHasSecrets(workflow: WorkflowIR, job: WorkflowJob, agent: WorkflowStep): boolean {
+  const environment = { ...workflow.env, ...job.env, ...agent.env };
+  return (
+    job.secrets.length > 0 ||
+    [...Object.values(environment), ...Object.values(agent.with)].some(hasSecretReference)
+  );
 }
 
-function jobHasAnySecrets(job: WorkflowJob): boolean {
-  const values = [
-    ...Object.values(job.env),
-    ...job.steps.flatMap((step) => [...Object.values(step.with), ...Object.values(step.env)]),
-  ];
-  return job.secrets.length > 0 || values.some(hasSecretReference);
+function jobHasAnySecrets(workflow: WorkflowIR, job: WorkflowJob): boolean {
+  const environment = { ...workflow.env, ...job.env };
+  return (
+    job.secrets.length > 0 ||
+    Object.values(environment).some(hasSecretReference) ||
+    job.steps.some((step) =>
+      [...Object.values(step.with), ...Object.values(step.env), step.run ?? ""].some(
+        hasSecretReference,
+      ),
+    )
+  );
 }
 
 function hasSecretReference(value: string): boolean {

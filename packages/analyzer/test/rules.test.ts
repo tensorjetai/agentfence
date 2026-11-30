@@ -744,7 +744,7 @@ on: issues
     );
   });
 
-  it("keeps an active duplicate finding when another occurrence is suppressed", () => {
+  it("suppresses only the selected occurrence of a repeated finding", () => {
     const source = `on: issues
 jobs:
   first:
@@ -754,8 +754,8 @@ jobs:
     steps:
       - uses: google-github-actions/run-gemini-cli@v0
 `;
-    const unsuppressed = scan(source).findings.find((item) => item.ruleId === "AF004");
-    expect(unsuppressed?.range.start.line).toBe(8);
+    const unsuppressed = scan(source).findings.filter((item) => item.ruleId === "AF004");
+    expect(unsuppressed.map((item) => item.range.start.line)).toEqual([5, 8]);
 
     const result = scan(
       source.replace(
@@ -763,9 +763,11 @@ jobs:
         "    # agentfence-ignore: AF004 -- only this job has an accepted exception\n  second:\n    steps:",
       ),
     );
-    const finding = result.findings.find((item) => item.ruleId === "AF004");
-    expect(finding?.suppressed).toBeUndefined();
-    expect(finding?.range.start.line).toBe(5);
+    const findings = result.findings.filter((item) => item.ruleId === "AF004");
+    expect(findings).toHaveLength(2);
+    expect(findings[0]?.suppressed).toBeUndefined();
+    expect(findings[0]?.range.start.line).toBe(5);
+    expect(findings[1]?.suppressed?.reason).toBe("only this job has an accepted exception");
   });
 
   it("avoids false-positive AF001 when Claude or Codex explicitly restricts shell/write tools", () => {
@@ -1071,6 +1073,72 @@ jobs:
       - run: npm test
 `,
     );
+  });
+
+  it("keeps finding IDs distinct across jobs and stable across unrelated steps", () => {
+    const job = `
+    runs-on: ubuntu-latest
+    steps:
+      - id: agent
+        uses: openai/codex-action@v1
+`;
+    const first = `on: workflow_dispatch
+permissions:
+  issues: write
+jobs:
+  first:${job}`;
+    const original = scan(first).findings.find((finding) => finding.ruleId === "AF005")!;
+    const repeated = scan(`# note\n${first}  second:${job}`).findings.filter(
+      (finding) => finding.ruleId === "AF005",
+    );
+    expect(repeated).toHaveLength(2);
+    expect(new Set(repeated.map((finding) => finding.fingerprint)).size).toBe(2);
+    expect(repeated.map((finding) => finding.fingerprint)).toContain(original.fingerprint);
+  });
+
+  it("finds inherited workflow secrets and respects an agent step override", () => {
+    const workflow = `on: issues
+permissions: {}
+env:
+  REVIEW_TOKEN: \${{ secrets.REVIEW_TOKEN }}
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          sandbox: read-only
+          prompt: \${{ github.event.issue.body }}
+`;
+    expect(scan(workflow).findings.some(({ ruleId }) => ruleId === "AF006")).toBe(true);
+    const overridden = workflow.replace(
+      "        with:",
+      "        env:\n          REVIEW_TOKEN: disabled\n        with:",
+    );
+    expect(scan(overridden).findings.some(({ ruleId }) => ruleId === "AF006")).toBe(false);
+  });
+
+  it("accepts AF008 in policy and ignores checkout after the final agent", () => {
+    const workflow = `on: workflow_dispatch
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@v1
+      - uses: actions/checkout@v4
+`;
+    expect(scan(workflow).findings.some(({ ruleId }) => ruleId === "AF008")).toBe(false);
+    const checkoutFirst = workflow.replace(
+      "      - uses: openai/codex-action@v1\n      - uses: actions/checkout@v4",
+      "      - uses: actions/checkout@v4\n      - uses: openai/codex-action@v1",
+    );
+    const { policy } = parsePolicy(
+      "version: 1\nsuppressions:\n  - rule: AF008\n    reason: Review complete\n",
+    );
+    expect(
+      scan(checkoutFirst, policy).findings.find(({ ruleId }) => ruleId === "AF008")?.suppressed,
+    ).toEqual({ reason: "Review complete" });
   });
 
   it("AF004 rejects issue.author_association on issue_comment and strips expression wrappers", () => {

@@ -195,6 +195,7 @@ export async function resolveReusableWorkflows(
       const context: WorkflowInvocation = {
         callerPath: path,
         callerJobId: job.id,
+        callPath: [...(invocation?.callPath ?? []), [path, job.id]],
         ...(callerIf ? { callerIf } : {}),
         inputs: inputMap,
         inputReferences,

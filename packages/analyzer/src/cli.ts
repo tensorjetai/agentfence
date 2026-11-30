@@ -1,4 +1,6 @@
-import { lstat, readFile, readdir, realpath } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import { lstat, open, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { parsePolicy } from "@agentfence/policy";
 import { resolveReusableWorkflows } from "./reusable/index.js";
@@ -12,7 +14,7 @@ const MAX_INPUT_BYTES = 1_000_000;
 const MAX_REPOSITORY_BYTES = 10_000_000;
 const MAX_PREPARED_WORKFLOWS = 2_000;
 const POLICY_PATH = ".agentfence.yml";
-const SCANNER_VERSION = "0.1.5";
+const SCANNER_VERSION = "0.1.6";
 
 const severityRank: Record<Severity, number> = {
   low: 0,
@@ -21,7 +23,29 @@ const severityRank: Record<Severity, number> = {
   critical: 3,
 };
 
-type Diagnostic = { path: string; code: string; message: string };
+export type LocalScanDiagnostic = { path: string; code: string; message: string };
+
+export interface LocalScanInputDigest {
+  path: string;
+  sha256: string;
+  bytes: number;
+}
+
+export interface LocalScanReport {
+  findings: Finding[];
+  diagnostics: LocalScanDiagnostic[];
+  instructionPaths: string[];
+  completeness: "complete" | "partial";
+  blockingSeverity: Severity;
+  inputs: {
+    targetPaths: string[];
+    policy: { path: string; present: boolean; sha256: string | null };
+    scannedFiles: LocalScanInputDigest[];
+  };
+}
+
+type Diagnostic = LocalScanDiagnostic;
+type ScanInputs = Map<string, { digest: LocalScanInputDigest; source: string }>;
 
 /** Local, read-only analysis. Exit 1 means findings; exit 2 means incomplete usage/analysis. */
 export async function runCli(
@@ -48,10 +72,36 @@ export async function runCli(
     return { exitCode: 2, output: "Specify --format json, sarif, or text.\n" };
   }
 
+  const report = await analyzeLocalPaths(paths, cwd);
+  return {
+    exitCode: scanExitCode(report),
+    output:
+      format === "text"
+        ? renderTextReport(report.findings, report.diagnostics)
+        : format === "sarif"
+          ? formatScanSarif(report)
+          : `${JSON.stringify(
+              {
+                findings: report.findings,
+                diagnostics: report.diagnostics,
+                instructionPaths: report.instructionPaths,
+                completeness: report.completeness,
+              },
+              null,
+              2,
+            )}\n`,
+  };
+}
+
+export async function analyzeLocalPaths(
+  paths: readonly string[],
+  cwd = process.cwd(),
+): Promise<LocalScanReport> {
   const root = await realpath(resolve(cwd)).catch(() => resolve(cwd));
   const rootReal = root;
   const diagnostics: Diagnostic[] = [];
   let policy;
+  let policyDigest: LocalScanInputDigest | undefined;
   try {
     const policyFile = resolve(root, POLICY_PATH);
     const policyStat = await lstat(policyFile);
@@ -68,7 +118,9 @@ export async function runCli(
         message: "Policy exceeds 65536 bytes.",
       });
     } else {
-      const parsed = parsePolicy(await readFile(policyFile, "utf8"));
+      const bytes = await readExactFile(policyFile, policyStat.size);
+      policyDigest = inputDigest(POLICY_PATH, bytes);
+      const parsed = parsePolicy(bytes.toString("utf8"));
       policy = parsed.policy;
       diagnostics.push(
         ...parsed.warnings.map((warning) => ({
@@ -129,6 +181,7 @@ export async function runCli(
   const preparedWorkflows: Array<{ workflow: WorkflowIR; rootPath: string }> = [];
   const invokedPaths = new Set<string>();
   const loadedFileSizes = new Map<string, number>();
+  const readInputs: ScanInputs = new Map();
   let loadedBytes = 0;
   let contextLimitReported = false;
   for (const path of [...workflowPaths].sort()) {
@@ -178,7 +231,7 @@ export async function runCli(
         break;
       }
       loadedBytes = sizeAvailable.loadedBytes;
-      const source = await readFile(absolute, "utf8");
+      const source = await readScanInput(path, real, stat.size, readInputs);
       if (/\.ya?ml$/i.test(path) && !/(?:^|\/)action\.ya?ml$/i.test(path)) {
         const resolution = await resolveReusableWorkflows(
           path,
@@ -190,6 +243,7 @@ export async function runCli(
               target,
               loadedFileSizes,
               loadedBytes,
+              readInputs,
             );
             loadedBytes = safeRead.loadedBytes;
             if (safeRead.exceeded && !contextLimitReported) {
@@ -265,6 +319,7 @@ export async function runCli(
         target,
         loadedFileSizes,
         loadedBytes,
+        readInputs,
       );
       loadedBytes = safeRead.loadedBytes;
       return safeRead.source;
@@ -295,65 +350,90 @@ export async function runCli(
       a.message.localeCompare(b.message),
   );
   instructionPaths.sort();
-  const blockingThreshold = policy ? severityRank[policy.blockingSeverity] : 0;
-  const hasBlockingFinding = findings.some(
-    (finding) => severityRank[finding.severity] >= blockingThreshold,
-  );
-  const exitCode = diagnostics.length ? 2 : hasBlockingFinding ? 1 : 0;
-  const report =
-    format === "json"
-      ? {
-          findings,
-          diagnostics,
-          instructionPaths,
-          completeness: diagnostics.length ? "partial" : "complete",
-        }
-      : {
-          version: "2.1.0",
-          $schema: "https://json.schemastore.org/sarif-2.1.0.json",
-          runs: [
-            {
-              tool: { driver: { name: "AgentFence", version: SCANNER_VERSION } },
-              results: findings.map((finding) => ({
-                ruleId: finding.ruleId,
-                level: ["critical", "high"].includes(finding.severity) ? "error" : "warning",
-                message: { text: finding.explanation },
-                locations: [
-                  {
-                    physicalLocation: {
-                      artifactLocation: {
-                        uri: finding.path.split("/").map(encodeURIComponent).join("/"),
-                      },
-                      region: {
-                        startLine: finding.range.start.line,
-                        startColumn: finding.range.start.column,
-                      },
-                    },
+  return {
+    findings,
+    diagnostics,
+    instructionPaths,
+    completeness: diagnostics.length ? "partial" : "complete",
+    blockingSeverity: policy?.blockingSeverity ?? "low",
+    inputs: {
+      targetPaths: requested,
+      policy: {
+        path: POLICY_PATH,
+        present: policyDigest !== undefined,
+        sha256: policyDigest?.sha256 ?? null,
+      },
+      scannedFiles: [...readInputs.values()]
+        .map(({ digest }) => digest)
+        .sort((a, b) => a.path.localeCompare(b.path)),
+    },
+  };
+}
+
+export function isBlockingFinding(severity: Severity, threshold: Severity): boolean {
+  return severityRank[severity] >= severityRank[threshold];
+}
+
+export function scanExitCode(
+  report: Pick<LocalScanReport, "findings" | "completeness" | "blockingSeverity">,
+): number {
+  if (report.completeness === "partial") return 2;
+  return report.findings.some((finding) =>
+    isBlockingFinding(finding.severity, report.blockingSeverity),
+  )
+    ? 1
+    : 0;
+}
+
+export function formatScanSarif(
+  report: Pick<LocalScanReport, "findings" | "diagnostics" | "instructionPaths" | "completeness">,
+): string {
+  return `${JSON.stringify(
+    {
+      version: "2.1.0",
+      $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+      runs: [
+        {
+          tool: { driver: { name: "AgentFence", version: SCANNER_VERSION } },
+          results: report.findings.map((finding) => ({
+            ruleId: finding.ruleId,
+            level: ["critical", "high"].includes(finding.severity) ? "error" : "warning",
+            message: { text: finding.explanation },
+            locations: [
+              {
+                physicalLocation: {
+                  artifactLocation: {
+                    uri: finding.path.split("/").map(encodeURIComponent).join("/"),
                   },
-                ],
-                partialFingerprints: { "agentfence/v1": finding.fingerprint },
-              })),
-              invocations: [
-                {
-                  executionSuccessful: diagnostics.length === 0,
-                  toolExecutionNotifications: diagnostics.map((diagnostic) => ({
-                    level: "error",
-                    descriptor: { id: diagnostic.code },
-                    message: { text: `${diagnostic.path}: ${diagnostic.message}` },
-                  })),
+                  region: {
+                    startLine: finding.range.start.line,
+                    startColumn: finding.range.start.column,
+                  },
                 },
-              ],
-              properties: { instructionPaths },
+              },
+            ],
+            partialFingerprints: {
+              [finding.fingerprint.startsWith("af2:") ? "agentfence/v2" : "agentfence/v1"]:
+                finding.fingerprint,
+            },
+          })),
+          invocations: [
+            {
+              executionSuccessful: report.completeness === "complete",
+              toolExecutionNotifications: report.diagnostics.map((diagnostic) => ({
+                level: "error",
+                descriptor: { id: diagnostic.code },
+                message: { text: `${diagnostic.path}: ${diagnostic.message}` },
+              })),
             },
           ],
-        };
-  return {
-    exitCode,
-    output:
-      format === "text"
-        ? renderTextReport(findings, diagnostics)
-        : `${JSON.stringify(report, null, 2)}\n`,
-  };
+          properties: { instructionPaths: report.instructionPaths },
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
 }
 
 function renderTextReport(findings: Finding[], diagnostics: Diagnostic[]): string {
@@ -515,6 +595,12 @@ async function discoverDirectory(
     try {
       const info = await lstat(workflows);
       if (info.isDirectory()) await visit(workflows, 0, "workflows");
+      else if (info.isSymbolicLink())
+        diagnostics.push({
+          path: displayPath(root, workflows),
+          code: "symlink-skipped",
+          message: "Symbolic links are not followed during workflow directory discovery.",
+        });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT")
         diagnostics.push({
@@ -527,6 +613,12 @@ async function discoverDirectory(
     try {
       const info = await lstat(agents);
       if (info.isDirectory()) await visit(agents, 0, "agent-instructions");
+      else if (info.isSymbolicLink())
+        diagnostics.push({
+          path: displayPath(root, agents),
+          code: "symlink-skipped",
+          message: "Symbolic links are not followed during agent instructions directory discovery.",
+        });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT")
         diagnostics.push({
@@ -553,6 +645,7 @@ async function readContainedWorkflow(
   path: string,
   loadedFileSizes: Map<string, number>,
   loadedBytes: number,
+  readInputs: ScanInputs,
 ): Promise<{ source?: string; loadedBytes: number; exceeded: boolean }> {
   const absolute = resolve(root, path);
   if (!isWithin(rootReal, absolute)) return { loadedBytes, exceeded: false };
@@ -560,16 +653,58 @@ async function readContainedWorkflow(
     const stat = await lstat(absolute);
     if (stat.isSymbolicLink() || !stat.isFile() || stat.size > MAX_INPUT_BYTES)
       return { loadedBytes, exceeded: false };
-    if (!isWithin(rootReal, await realpath(absolute))) return { loadedBytes, exceeded: false };
+    const real = await realpath(absolute);
+    if (!isWithin(rootReal, real)) return { loadedBytes, exceeded: false };
     const budget = reserveInputBudget(absolute, stat.size, loadedFileSizes, loadedBytes);
     if (!budget.allowed) return { loadedBytes, exceeded: true };
     return {
-      source: await readFile(absolute, "utf8"),
+      source: await readScanInput(displayPath(root, absolute), real, stat.size, readInputs),
       loadedBytes: budget.loadedBytes,
       exceeded: false,
     };
   } catch {
     return { loadedBytes, exceeded: false };
+  }
+}
+
+function inputDigest(path: string, bytes: Buffer): LocalScanInputDigest {
+  return { path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+async function readScanInput(
+  path: string,
+  absolute: string,
+  size: number,
+  readInputs: ScanInputs,
+): Promise<string> {
+  const cached = readInputs.get(path);
+  if (cached) return cached.source;
+  const bytes = await readExactFile(absolute, size);
+  const source = bytes.toString("utf8");
+  readInputs.set(path, { digest: inputDigest(path, bytes), source });
+  return source;
+}
+
+async function readExactFile(path: string, expectedSize: number): Promise<Buffer> {
+  const file = await open(
+    path,
+    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+  );
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || stat.size !== expectedSize)
+      throw new Error("Scan input changed before read");
+    const buffer = Buffer.alloc(expectedSize + 1);
+    let offset = 0;
+    while (offset < buffer.length) {
+      const { bytesRead } = await file.read(buffer, offset, buffer.length - offset, offset);
+      if (bytesRead === 0) break;
+      offset += bytesRead;
+    }
+    if (offset !== expectedSize) throw new Error("Scan input changed during read");
+    return buffer.subarray(0, offset);
+  } finally {
+    await file.close();
   }
 }
 

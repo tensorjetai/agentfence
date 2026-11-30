@@ -2,11 +2,20 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6]
+
+- Resolve GitHub Actions YAML aliases within parser limits, including jobs and steps reused through aliases.
+- Give each workflow finding a stable job- and step-specific ID. Existing workflow findings may reappear as new on upgrade because older IDs could represent several occurrences.
+- Honor workflow-level secret environment variables, recognize AF008 in repository policy, and require a later agent step for AF008.
+- Accept comments and trailing commas in VS Code MCP configuration.
+- Package the JavaScript and TypeScript library entry points alongside the standalone npm CLI.
+- Build the GitHub Action with the scanner's pinned pnpm version, independently of the repository being scanned.
+
 ## [0.1.5]
 
 ### Added
 
-- **`AF008` — workflow credential persisted beside an agent step.** `actions/checkout` writes the workflow credential into the runner's git config unless `persist-credentials: false` is set, so anything that later runs in the same job can read a live `GITHUB_TOKEN` (the artipacked class). `AF008` fires only when that job also runs a modeled agent step, where untrusted input may influence the execution that reaches the credential. Reports at `high` and does not block by default, so existing CI is unaffected.
+- **`AF008` — workflow credential persisted beside an agent step.** `actions/checkout` writes the workflow credential into the runner's git config unless `persist-credentials: false` is set, so anything that later runs in the same job can read a live `GITHUB_TOKEN` (the artipacked class). `AF008` fires only when that job also runs a modeled agent step, where untrusted input may influence the execution that reaches the credential. Reports at `high`. It blocks when the configured severity threshold includes high findings or when no policy file is present.
 
 ### Fixed
 

@@ -1,8 +1,17 @@
 import { parse } from "yaml";
 import { z } from "zod";
 
-const severitySchema = z.enum(["critical", "high", "medium", "low"]);
-const ruleSchema = z.enum(["AF001", "AF002", "AF003", "AF004", "AF005", "AF006", "AF007"]);
+import {
+  providerValues,
+  ruleValues,
+  severityValues,
+  type AgentFencePolicy,
+  type Suppression,
+} from "./types.js";
+export type { AgentFencePolicy, Suppression } from "./types.js";
+
+const severitySchema = z.enum(severityValues);
+const ruleSchema = z.enum(ruleValues);
 
 const suppressionSchema = z
   .object({
@@ -19,13 +28,11 @@ export const policySchema = z
     blockingSeverity: severitySchema.default("critical"),
     providers: z
       .object({
-        enabled: z.array(
-          z.enum(["github-agentic-workflows", "claude", "codex", "gemini", "actions-ai-inference"]),
-        ),
+        enabled: z.array(z.enum(providerValues)),
       })
       .strict()
       .default({
-        enabled: ["github-agentic-workflows", "claude", "codex", "gemini", "actions-ai-inference"],
+        enabled: [...providerValues],
       }),
     limits: z
       .object({ reusableWorkflowDepth: z.number().int().min(1).max(5).default(5) })
@@ -35,8 +42,6 @@ export const policySchema = z
   })
   .strict();
 
-export type AgentFencePolicy = z.infer<typeof policySchema>;
-export type Suppression = z.infer<typeof suppressionSchema>;
 export interface PolicyWarning {
   code: "expired-suppression";
   message: string;

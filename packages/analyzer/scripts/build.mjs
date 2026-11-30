@@ -7,9 +7,7 @@ mkdirSync(new URL("../dist/src/", import.meta.url), { recursive: true });
 const outfile = new URL("../dist/cli-entry.js", import.meta.url);
 const compatOutfile = new URL("../dist/src/cli-entry.js", import.meta.url);
 
-await build({
-  entryPoints: [new URL("../src/cli-entry.ts", import.meta.url).pathname],
-  outfile: outfile.pathname,
+const bundleOptions = {
   bundle: true,
   platform: "node",
   format: "esm",
@@ -19,7 +17,20 @@ await build({
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
   external: ["node:*"],
-});
+};
+
+await Promise.all([
+  build({
+    ...bundleOptions,
+    entryPoints: [new URL("../src/cli-entry.ts", import.meta.url).pathname],
+    outfile: outfile.pathname,
+  }),
+  build({
+    ...bundleOptions,
+    entryPoints: [new URL("../src/index.ts", import.meta.url).pathname],
+    outfile: new URL("../dist/src/index.js", import.meta.url).pathname,
+  }),
+]);
 
 chmodSync(outfile, 0o755);
 copyFileSync(outfile, compatOutfile);

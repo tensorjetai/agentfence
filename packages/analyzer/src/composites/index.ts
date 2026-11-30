@@ -1,5 +1,6 @@
+import { parseBoundedYaml } from "../parse/bounded-yaml.js";
 import { posix } from "node:path";
-import { isMap, isScalar, isSeq, parseDocument, type Node, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type Node, type YAMLMap } from "yaml";
 import { parseExpressions } from "../expressions/index.js";
 import { rangeFromOffsets } from "../parse/locations.js";
 import type {
@@ -25,10 +26,6 @@ export interface CompositeOptions {
 
 const DEFAULT_MAX_DEPTH = 8;
 const DEFAULT_MAX_INVOCATIONS = 500;
-const MAX_ACTION_BYTES = 1_000_000;
-const MAX_ACTION_ALIASES = 50;
-const MAX_ACTION_NODES = 20_000;
-const MAX_ACTION_YAML_DEPTH = 40;
 
 /** Expand local composite actions without running or interpreting action code. */
 export async function expandCompositeActions(
@@ -269,11 +266,7 @@ async function loadAction(
   if (source === undefined) return undefined;
   const fallbackRange = rangeFromOffsets(path, source, 0, source.length);
   try {
-    enforceActionSourceLimits(path, source);
-    const document = parseDocument(source, { prettyErrors: false });
-    enforceActionTreeLimits(path, source, document.contents);
-    if (document.errors.length)
-      throw new Error(document.errors.map((error) => error.message).join("; "));
+    const document = parseBoundedYaml(source);
     if (!isMap(document.contents)) throw new Error("Action metadata root must be a map");
     const root = document.contents;
     const inputs = inputDefinitions(child(root, "inputs"));
@@ -497,40 +490,6 @@ function nextAnonymousScope(usedIds: Set<string>, next: () => number): string {
   );
   usedIds.add(candidate);
   return candidate;
-}
-
-function enforceActionSourceLimits(path: string, source: string): void {
-  if (Buffer.byteLength(source) > MAX_ACTION_BYTES) {
-    throw new Error(`Action metadata exceeds ${MAX_ACTION_BYTES} bytes`);
-  }
-  const aliases = (source.match(/(^|\s)\*[A-Za-z0-9_-]+/gm) ?? []).length;
-  if (aliases > MAX_ACTION_ALIASES) {
-    throw new Error(`Action metadata exceeds ${MAX_ACTION_ALIASES} aliases`);
-  }
-  void path;
-}
-
-function enforceActionTreeLimits(path: string, source: string, node: unknown): void {
-  let count = 0;
-  const visit = (current: unknown, depth: number): void => {
-    if (current === null || current === undefined || typeof current !== "object") return;
-    count += 1;
-    if (count > MAX_ACTION_NODES)
-      throw new Error(`Action metadata exceeds ${MAX_ACTION_NODES} nodes`);
-    if (depth > MAX_ACTION_YAML_DEPTH)
-      throw new Error(`Action metadata exceeds depth ${MAX_ACTION_YAML_DEPTH}`);
-    if (isMap(current)) {
-      for (const pair of current.items) {
-        visit(pair.key, depth + 1);
-        visit(pair.value, depth + 1);
-      }
-    } else if (isSeq(current)) {
-      for (const item of current.items) visit(item, depth + 1);
-    }
-  };
-  visit(node, 0);
-  void path;
-  void source;
 }
 
 function scopedId(scope: string, id?: string): string {

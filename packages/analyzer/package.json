@@ -1,6 +1,6 @@
 {
   "name": "@agentfence/analyzer",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Deterministic static security analyzer for AI agents, MCP servers, and GitHub Actions workflows",
   "license": "Apache-2.0",
   "type": "module",
@@ -31,10 +31,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "node scripts/build.mjs"
   },
-  "dependencies": {},
   "devDependencies": {
     "@agentfence/policy": "workspace:*",
     "esbuild": "^0.28.2",
+    "jsonc-parser": "3.3.1",
     "yaml": "^2.9.0",
     "zod": "^4.4.3"
   }

@@ -1,3 +1,4 @@
+import { parse, stripComments, type ParseError } from "jsonc-parser";
 import type { Diagnostic, SourceRange } from "../ir/types.js";
 import { rangeFromOffsets } from "../parse/locations.js";
 
@@ -23,7 +24,10 @@ const VERSION = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 export function analyzeMcpConfiguration(path: string, source: string): McpConfigurationAnalysis {
   const diagnostics: Diagnostic[] = [];
   const issues: McpConfigurationIssue[] = [];
-  if (source.length > MAX_SOURCE_LENGTH || exceedsJsonLimits(source)) {
+  const isVsCode = /(?:^|\/)\.vscode\/mcp\.json$/i.test(path);
+  const maskedSource =
+    isVsCode && source.length <= MAX_SOURCE_LENGTH ? stripComments(source, " ") : source;
+  if (source.length > MAX_SOURCE_LENGTH || exceedsJsonLimits(maskedSource)) {
     diagnostics.push({
       code: "MCP_CONFIG_LIMIT",
       message: "MCP configuration exceeds analyzer size or complexity limits.",
@@ -34,7 +38,13 @@ export function analyzeMcpConfiguration(path: string, source: string): McpConfig
 
   let root: unknown;
   try {
-    root = JSON.parse(source) as unknown;
+    if (isVsCode) {
+      const errors: ParseError[] = [];
+      root = parse(source, errors, { allowTrailingComma: true }) as unknown;
+      if (errors.length > 0) throw new Error("Invalid JSON with comments");
+    } else {
+      root = JSON.parse(source) as unknown;
+    }
   } catch {
     diagnostics.push({
       code: "MCP_INVALID_JSON",
@@ -52,6 +62,7 @@ export function analyzeMcpConfiguration(path: string, source: string): McpConfig
     return { issues, diagnostics };
   }
 
+  source = maskedSource;
   const serverKey = "mcpServers" in root ? "mcpServers" : "servers";
   if (serverKey in root && !isRecord(root[serverKey])) {
     diagnostics.push({

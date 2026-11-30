@@ -1,13 +1,5 @@
-import {
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type Node,
-  type Pair,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isNode, isScalar, isSeq, type Node, type Pair, type YAMLMap } from "yaml";
+import { parseBoundedYaml, WorkflowParseError, type ParserLimits } from "./bounded-yaml.js";
 import { parseExpressions } from "../expressions/index.js";
 import type {
   Diagnostic,
@@ -20,54 +12,14 @@ import type {
 } from "../ir/types.js";
 import { rangeFromOffsets } from "./locations.js";
 
-export interface ParserLimits {
-  maxBytes: number;
-  maxAliases: number;
-  maxDepth: number;
-  maxNodes: number;
-}
-
-const defaultLimits: ParserLimits = {
-  maxBytes: 1_000_000,
-  maxAliases: 50,
-  maxDepth: 40,
-  maxNodes: 20_000,
-};
-
-export class WorkflowParseError extends Error {
-  constructor(
-    message: string,
-    readonly code: string,
-  ) {
-    super(message);
-  }
-}
+export { WorkflowParseError, type ParserLimits } from "./bounded-yaml.js";
 
 export function parseYamlWorkflow(
   path: string,
   source: string,
   limits: Partial<ParserLimits> = {},
 ): WorkflowIR {
-  const applied = { ...defaultLimits, ...limits };
-  if (Buffer.byteLength(source) > applied.maxBytes) {
-    throw new WorkflowParseError(`Workflow exceeds ${applied.maxBytes} bytes`, "file-too-large");
-  }
-  const aliases = (source.match(/(^|\s)\*[A-Za-z0-9_-]+/gm) ?? []).length;
-  if (aliases > applied.maxAliases) {
-    throw new WorkflowParseError(
-      `Workflow exceeds ${applied.maxAliases} aliases`,
-      "too-many-aliases",
-    );
-  }
-
-  const document = parseDocument(source, { prettyErrors: false });
-  if (document.errors.length > 0) {
-    throw new WorkflowParseError(
-      document.errors.map((error) => error.message).join("; "),
-      "invalid-yaml",
-    );
-  }
-  enforceTreeLimits(document.contents, applied);
+  const document = parseBoundedYaml(source, limits);
   if (!isMap(document.contents))
     throw new WorkflowParseError("Workflow root must be a map", "invalid-root");
 
@@ -220,26 +172,6 @@ function parsePermissions(node: Node | null | undefined): PermissionMap | undefi
     return result;
   }
   return undefined;
-}
-
-function enforceTreeLimits(node: Node | null, limits: ParserLimits): void {
-  let count = 0;
-  const visit = (current: unknown, depth: number): void => {
-    if (current === null || current === undefined || typeof current !== "object") return;
-    count += 1;
-    if (count > limits.maxNodes)
-      throw new WorkflowParseError("Workflow node limit exceeded", "too-many-nodes");
-    if (depth > limits.maxDepth)
-      throw new WorkflowParseError("Workflow depth limit exceeded", "too-deep");
-    if (isMap(current)) {
-      for (const pair of current.items) {
-        visit(pair.key, depth + 1);
-        visit(pair.value, depth + 1);
-      }
-    }
-    if (isSeq(current)) for (const item of current.items) visit(item, depth + 1);
-  };
-  visit(node, 0);
 }
 
 function getPair(map: YAMLMap, key: string): Pair | undefined {

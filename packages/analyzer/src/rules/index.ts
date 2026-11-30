@@ -177,8 +177,9 @@ export function evaluateRules(
     // run an agent step: an agent is code we do not control and may be reachable from
     // untrusted input, which is what turns a stored credential into exfiltration.
     // Neither zizmor nor CodeQL models the agent step. Severity is `high`, not
-    // `critical`: the default blockingSeverity is `critical`, so this surfaces in
-    // reports without breaking existing CI.
+    // `critical`: with a `.agentfence.yml` present the default blockingSeverity is
+    // `critical`, so this surfaces in reports without breaking existing CI. With no
+    // policy file the threshold is `low` and every severity blocks.
     const lastAgentIndex = job.steps.findLastIndex((step) => step.kind === "agent");
     if (lastAgentIndex >= 0) {
       for (const checkoutStep of job.steps.slice(0, lastAgentIndex)) {

@@ -293,6 +293,13 @@ jobs:
         join(root, ".github/workflows/triage.yml"),
         "on: issues\npermissions: {}\njobs:\n  triage:\n    steps:\n      - uses: google-github-actions/run-gemini-cli@v0\n        with:\n          prompt: summarize\n",
       );
+      // No policy file at all: the threshold falls back to `low`, so a high-only
+      // finding still blocks. This is the case the README's "Blocks by default"
+      // column does NOT describe, and the reason that column carries a footnote.
+      const noPolicy = await runCli([], root);
+      expect(noPolicy.exitCode).toBe(1);
+      expect(JSON.parse(noPolicy.output).findings.length).toBeGreaterThan(0);
+
       await writeFile(join(root, ".agentfence.yml"), "version: 1\nblockingSeverity: critical\n");
       const belowCritical = await runCli([], root);
       expect(belowCritical.exitCode).toBe(0);

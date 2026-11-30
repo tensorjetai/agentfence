@@ -3,6 +3,7 @@ permissions:
   issues: write
 jobs:
   triage:
+    runs-on: ubuntu-latest
     steps:
       - id: gemini
         uses: google-github-actions/run-gemini-cli@v0

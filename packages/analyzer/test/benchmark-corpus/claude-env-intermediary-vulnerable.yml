@@ -3,6 +3,7 @@ permissions:
   contents: write
 jobs:
   triage:
+    runs-on: ubuntu-latest
     env:
       ISSUE_BODY: ${{ github.event.comment.body }}
     steps:

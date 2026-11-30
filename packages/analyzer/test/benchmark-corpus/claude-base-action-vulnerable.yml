@@ -4,6 +4,7 @@ permissions:
   issues: write
 jobs:
   triage:
+    runs-on: ubuntu-latest
     steps:
       - uses: anthropics/claude-code-base-action@v1
         with:

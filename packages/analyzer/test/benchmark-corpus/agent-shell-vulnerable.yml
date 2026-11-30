@@ -2,6 +2,7 @@
 permissions: {}
 jobs:
   review:
+    runs-on: ubuntu-latest
     steps:
       - id: agent
         uses: openai/codex-action@v1

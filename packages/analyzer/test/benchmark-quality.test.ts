@@ -6,11 +6,11 @@ describe("synthetic analyzer quality benchmark", () => {
     const report = createBenchmarkReport();
 
     expect(report.provenance).toContain("not incident replay");
-    expect(report.fixtureCount).toBe(12);
+    expect(report.fixtureCount).toBe(14);
     expect(report.fixtureCoverage).toBe(1);
-    expect(report.completenessMatches).toBe(12);
+    expect(report.completenessMatches).toBe(14);
     expect(report.perRule.AF001).toMatchObject({
-      truePositive: 4,
+      truePositive: 5,
       falsePositive: 0,
       falseNegative: 0,
       precision: 1,
@@ -22,12 +22,18 @@ describe("synthetic analyzer quality benchmark", () => {
       precision: 1,
     });
     expect(report.perRule.AF004).toMatchObject({
-      truePositive: 6,
+      truePositive: 7,
       falsePositive: 0,
       falseNegative: 0,
       precision: 1,
     });
     expect(report.perRule.AF003.precision).toBeNull();
+    expect(report.perRule.AF008).toMatchObject({
+      truePositive: 1,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+    });
     expect(report.perRule.AF007).toMatchObject({
       truePositive: 1,
       falsePositive: 0,

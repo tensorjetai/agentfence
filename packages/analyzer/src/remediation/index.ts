@@ -11,6 +11,8 @@ const remediation: Record<RuleId, string> = {
     "Remove the secret from the agent job; mint scoped credentials in a separate approved stage.",
   AF007:
     "Review MCP server commands and tool authority; use explicit versions and narrow allowlists.",
+  AF008:
+    "Set persist-credentials: false on actions/checkout and pass only the scoped token a step actually needs.",
 };
 
 export function remediationFor(ruleId: RuleId): string {

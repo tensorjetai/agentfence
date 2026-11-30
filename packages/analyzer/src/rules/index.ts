@@ -164,6 +164,40 @@ export function evaluateRules(
         );
       }
     }
+    // AF008: actions/checkout writes the workflow credential into the runner's git
+    // config unless persist-credentials is disabled, so anything that later runs in the
+    // same job can read a live token (the artipacked class). Scoped to jobs that also
+    // run an agent step: an agent is code we do not control and may be reachable from
+    // untrusted input, which is what turns a stored credential into exfiltration.
+    // Neither zizmor nor CodeQL models the agent step. Severity is `high`, not
+    // `critical`: the default blockingSeverity is `critical`, so this surfaces in
+    // reports without breaking existing CI.
+    if (agents.length > 0) {
+      for (const checkoutStep of job.steps.filter((step) =>
+        step.uses?.startsWith("actions/checkout@"),
+      )) {
+        if (persistsWorkflowCredential(checkoutStep)) {
+          findings.push(
+            makeFinding(
+              "AF008",
+              "high",
+              workflow,
+              checkoutStep,
+              "GITHUB_TOKEN persisted by actions/checkout",
+              `agent step in job ${job.id}`,
+              privilege,
+              [
+                {
+                  label: "SECRET_REFERENCE",
+                  description: `checkout in ${job.id} keeps persist-credentials enabled`,
+                  range: checkoutStep.range,
+                },
+              ],
+            ),
+          );
+        }
+      }
+    }
   }
   return dedupe(
     findings
@@ -271,6 +305,7 @@ const explanations: Record<RuleId, string> = {
   AF005: "Agent job receives broader GitHub permissions than least privilege requires.",
   AF006: "A secret is available where attacker-controlled data can influence agent behavior.",
   AF007: "Repository MCP configuration grants broad authority or runs an unpinned server package.",
+  AF008: "actions/checkout persists the workflow credential to disk, where later code can read it.",
 };
 
 function effectivePermissions(
@@ -291,6 +326,16 @@ function privilegeContext(permissions: PermissionMap | undefined): string[] {
 
 function excessivePermissions(permissions: PermissionMap | undefined): boolean {
   return privilegeContext(permissions).length > 0;
+}
+
+// AF008 predicate: actions/checkout defaults to persist-credentials: true, which writes
+// the workflow credential into the runner's git config. Only an explicit false disables
+// it; an absent or non-false value is treated as persisting.
+function persistsWorkflowCredential(step: WorkflowStep): boolean {
+  const value = step.with["persist-credentials"];
+  if (value === undefined) return true;
+  const normalized = value.trim().toLowerCase();
+  return !["false", "'false'", '"false"', "\${{ false }}"].includes(normalized);
 }
 
 // AF003's gate must mean "this job can actually change something", not "this job has

@@ -124,7 +124,7 @@ export interface TracePoint {
   range?: SourceRange;
 }
 
-export type RuleId = "AF001" | "AF002" | "AF003" | "AF004" | "AF005" | "AF006" | "AF007";
+export type RuleId = "AF001" | "AF002" | "AF003" | "AF004" | "AF005" | "AF006" | "AF007" | "AF008";
 export type Severity = "critical" | "high" | "medium" | "low";
 
 export interface Finding {

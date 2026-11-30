@@ -44,6 +44,13 @@ export function loadBenchmarkCases(): EvaluationCase[] {
       "AF006",
     ]),
     fixture("gemini-p2s-vulnerable", "gemini-p2s-vulnerable.yml", ["AF002", "AF004", "AF005"]),
+    fixture("checkout-credentials-vulnerable", "checkout-credentials-vulnerable.yml", [
+      "AF001",
+      "AF004",
+      "AF005",
+      "AF008",
+    ]),
+    fixture("checkout-credentials-hardened", "checkout-credentials-hardened.yml", []),
     fixture("partial-expression", "partial-expression.yml", ["AF001", "AF004", "AF005"], "partial"),
     fixture("ghaw-read-tool-only", "ghaw-read-only.md", ["AF004"]),
     { ...fixture("mcp-unpinned", "mcp-unpinned.json", ["AF007"]), path: ".mcp.json" },

@@ -2,6 +2,17 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`AF008` — workflow credential persisted beside an agent step.** `actions/checkout` writes the workflow credential into the runner's git config unless `persist-credentials: false` is set, so anything that later runs in the same job can read a live `GITHUB_TOKEN` (the artipacked class). `AF008` fires only when that job also runs a modeled agent step, where untrusted input may influence the execution that reaches the credential. Reports at `high` and does not block by default, so existing CI is unaffected.
+
+### Fixed
+
+- **`AF003` no longer reports critical on read-only `pull_request` CI jobs.** The rule gated on `privilege.length > 0`, and `privilegeContext()` returns `["default-permissions"]` for a job that omits `permissions:`, so "has a permission context" was treated as "is privileged". Combined with the default-`ref` check \/ which matches every ordinary PR CI checkout \/ a plain type-check job was reported at critical. `AF003` now requires actual write capability or secrets, matching what the READMEs already documented.
+- Benchmark corpus fixtures now include the Actions-required `runs-on` key. The jobs omitted it, so the files were not valid workflow definitions and third-party scanners rejected them at input validation.
+
 ## [0.1.4] - 2026-11-18
 
 ### Added

@@ -1025,6 +1025,54 @@ jobs:
     );
   });
 
+  it("AF008 flags persisted checkout credentials only beside an agent step", () => {
+    // Agent job that leaves GITHUB_TOKEN on disk (artipacked class, agentic blast radius).
+    expectRules(
+      `on: pull_request_target
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: \${{ github.event.pull_request.body }}
+`,
+      ["AF008"],
+    );
+    // persist-credentials: false removes the finding.
+    expectNoRules(
+      `on: workflow_dispatch
+permissions: {}
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: openai/codex-action@v1
+        with:
+          prompt: "Summarize the release notes"
+`,
+    );
+    // No agent step in the job: out of scope for AF008.
+    expectNoRules(
+      `on: pull_request
+permissions:
+  contents: read
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+`,
+    );
+  });
+
   it("AF004 rejects issue.author_association on issue_comment and strips expression wrappers", () => {
     const issueAssocBypass = scan(`on: issue_comment
 permissions: {}

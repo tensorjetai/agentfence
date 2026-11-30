@@ -83,7 +83,11 @@ function buildPublishManifest(sourcePkg, targetName) {
         default: "./dist/src/index.js",
       },
     },
-    dependencies: sourcePkg.dependencies ?? {},
+    dependencies: {
+      ...sourcePkg.dependencies,
+      // The published provider schema exposes Zod types. CLI execution uses its own bundle.
+      zod: sourcePkg.devDependencies.zod,
+    },
     ...(targetName.startsWith("@") ? { publishConfig: { access: "public" } } : {}),
   };
 }
@@ -128,6 +132,28 @@ async function stagePackage(analyzerDir, stageDir, sourcePkg, target) {
   await writeFile(join(stageDir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 }
 
+function verifyStagedPackage(stageDir, version) {
+  const cliVersion = execFileSync(process.execPath, ["dist/cli-entry.js", "--version"], {
+    cwd: stageDir,
+    encoding: "utf8",
+  }).trim();
+  if (cliVersion !== version)
+    throw new Error(`Staged CLI reported ${cliVersion}, expected ${version}`);
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import assert from "node:assert/strict";
+     import { scanWorkflow } from "./dist/src/index.js";
+     const result = scanWorkflow({ path: "check.yml", source: "on: push\\njobs: {}" });
+     assert.equal(result.completeness, "complete");
+     assert.deepEqual(result.findings, []);`,
+    ],
+    { cwd: stageDir, stdio: "inherit" },
+  );
+}
+
 async function main() {
   const { selected, npmFlags, skipBuild, packOnly } = parseArgs(process.argv.slice(2));
   const rootDir = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -167,6 +193,7 @@ async function main() {
       const folderName = target.name.replace(/^@/, "").replace(/\//g, "__");
       const stageDir = join(stagingRoot, folderName);
       await stagePackage(analyzerDir, stageDir, sourcePkg, target);
+      verifyStagedPackage(stageDir, sourcePkg.version);
 
       const writeTarballs = npmFlags.some(
         (flag) => flag === "--pack-destination" || flag.startsWith("--pack-destination="),

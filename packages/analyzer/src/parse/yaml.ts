@@ -1,5 +1,6 @@
 import { isMap, isNode, isScalar, isSeq, type Node, type Pair, type YAMLMap } from "yaml";
-import { parseBoundedYaml, WorkflowParseError, type ParserLimits } from "./bounded-yaml.js";
+import { parseBoundedYaml } from "./bounded-yaml.js";
+import { WorkflowParseError, type ParserLimits } from "./limits.js";
 import { parseExpressions } from "../expressions/index.js";
 import type {
   Diagnostic,
@@ -12,7 +13,7 @@ import type {
 } from "../ir/types.js";
 import { rangeFromOffsets } from "./locations.js";
 
-export { WorkflowParseError, type ParserLimits } from "./bounded-yaml.js";
+export { WorkflowParseError, type ParserLimits } from "./limits.js";
 
 export function parseYamlWorkflow(
   path: string,

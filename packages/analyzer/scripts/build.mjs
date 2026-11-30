@@ -10,6 +10,7 @@ const compatOutfile = new URL("../dist/src/cli-entry.js", import.meta.url);
 const bundleOptions = {
   bundle: true,
   platform: "node",
+  mainFields: ["module", "main"],
   format: "esm",
   target: "node22",
   minify: true,

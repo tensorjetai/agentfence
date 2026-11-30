@@ -60,7 +60,7 @@ Teams often assume checking for `pull_request_target` or direct `${{ github.even
 - **8 Security Rules (`AF001`–`AF008`):** Covers prompt injection (`AF001`), prompt-to-script execution (`AF002`), untrusted PR checkout (`AF003`), missing trust gates (`AF004`), broad write permissions (`AF005`), secret exposure under untrusted input (`AF006`), and unpinned/over-broad MCP configs (`AF007`), plus workflow credentials left on disk beside an agent step (`AF008`).
 - **Fail-Closed Completeness:** Unsupported expression syntax, invalid policies, oversized inputs, and unresolved external references stay explicit `partial` diagnostics (exit code `2`) and prevent inline suppressions from hiding incomplete scans.
 - **Policy & Inline Suppressions:** Versioned `.agentfence.yml` rules (with optional `expires` dates) and in-file `# agentfence-ignore: AF001 -- <reason>` comments.
-- **CI-Ready Outputs:** SARIF 2.1.0 with stable SHA-256 fingerprints for GitHub Code Scanning, structured JSON, and terminal text; packaged with zero runtime dependencies.
+- **CI-Ready Outputs:** SARIF 2.1.0 with stable SHA-256 fingerprints for GitHub Code Scanning, structured JSON, and terminal text; ships as a standalone CLI bundle.
 
 ---
 

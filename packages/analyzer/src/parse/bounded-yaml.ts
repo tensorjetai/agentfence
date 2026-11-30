@@ -1,11 +1,6 @@
 import { isAlias, isNode, parseDocument, visit, type Alias, type Node } from "yaml";
 
-export interface ParserLimits {
-  maxBytes: number;
-  maxAliases: number;
-  maxDepth: number;
-  maxNodes: number;
-}
+import { WorkflowParseError, type ParserLimits } from "./limits.js";
 
 const defaultLimits: ParserLimits = {
   maxBytes: 1_000_000,
@@ -13,15 +8,6 @@ const defaultLimits: ParserLimits = {
   maxDepth: 40,
   maxNodes: 20_000,
 };
-
-export class WorkflowParseError extends Error {
-  constructor(
-    message: string,
-    readonly code: string,
-  ) {
-    super(message);
-  }
-}
 
 export function parseBoundedYaml(source: string, limits: Partial<ParserLimits> = {}) {
   const applied = { ...defaultLimits, ...limits };

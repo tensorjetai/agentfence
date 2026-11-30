@@ -15,7 +15,7 @@ Please do not open a public issue for unpatched vulnerabilities. We aim to ackno
 
 AgentFence performs **static analysis only**:
 
-- It traces untrusted GitHub event data (`github.event.*`) across `env:` bindings, step outputs, and local reusable/composite workflows into AI agent action inputs (`AF001`–`AF007`).
+- It traces untrusted GitHub event data (`github.event.*`) across `env:` bindings, step outputs, and local reusable/composite workflows into AI agent action inputs (`AF001`–`AF008`).
 - It **does not** stop prompt injection at runtime and does not make an LLM immune to adversarial input. A clean scan is not a security proof.
 - It complements `zizmor`, `actionlint`, CodeQL, and runtime sandboxing; it does not replace them.
 - Findings are deterministic for a given input and version, but coverage of every agentic-workflow pattern is not claimed. Treat "no findings" as "no known pattern matched", not "safe".

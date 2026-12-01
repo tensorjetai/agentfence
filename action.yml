@@ -1,5 +1,8 @@
 name: AgentFence local workflow scan
 description: Analyze local AI workflows and produce SARIF without uploading source.
+branding:
+  icon: "shield"
+  color: "green"
 inputs:
   path:
     description: Repository-relative workflow file or directory to scan.

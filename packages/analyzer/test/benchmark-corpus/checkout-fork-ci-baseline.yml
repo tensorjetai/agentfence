@@ -1,0 +1,18 @@
+on:
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: write
+jobs:
+  # The false-positive class this fixture exists to pin. A `pull_request` run gets a
+  # read-only token for forks and has repository secrets withheld, so checking out the
+  # contributor head ref here is ordinary PR CI, not privilege escalation. Before 0.1.7
+  # this shape accounted for 426 of 442 AF003 findings across 60 real repositories.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm ci && npm test

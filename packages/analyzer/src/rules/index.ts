@@ -132,22 +132,41 @@ export function evaluateRules(
         );
     }
     for (const checkout of job.steps.filter((step) => step.uses?.startsWith("actions/checkout@"))) {
-      const ref = checkout.with.ref ?? "";
-      const {
-        references: refExpressions,
-        refTexts,
-        emptyInputRef,
-      } = resolveCheckoutRef(workflow, job, checkout);
+      const { references: refExpressions, refTexts } = resolveCheckoutRef(workflow, job, checkout);
       const untrustedRefExpr = refExpressions.some(
         (item) =>
           /pull_request\.head|head_ref|workflow_run\.head_|merge_commit_sha/.test(item.path) ||
           (refTexts.some((text) => /refs\/pull\//i.test(text)) &&
             /(?:pull_request|issue)\.number/.test(item.path)),
       );
-      const defaultPullRequestCheckout =
-        (!ref || emptyInputRef) &&
-        workflow.triggers.some((trigger) => trigger.event === "pull_request");
-      const untrusted = untrustedRefExpr || defaultPullRequestCheckout;
+      // AF003 is the class where contributor-controlled repository content runs with
+      // base-context privileges. The two halves must coincide, and GitHub's token model
+      // decides whether they can:
+      //
+      //   pull_request        contributor code, but a fork run gets a read-only token
+      //                       and repository secrets are withheld -> ordinary PR CI
+      //   pull_request_target base ref (trusted) with a write token and secrets
+      //   workflow_run        default branch (trusted) with a write token and secrets
+      //
+      // A default checkout therefore resolves to trusted code in every privileged
+      // context, and a contributor ref is only dangerous under a trigger that runs with
+      // base context. Reading the ref alone missed both halves: it reported critical on the
+      // mainstream `pull_request` + `actions/checkout` CI job (707 of 826 AF003
+      // findings across 211 real repos), and it still reported explicit head refs in
+      // that same neutered-token context. The privileged trigger and the contributor
+      // ref are now required together.
+      const privilegedTriggerContext = workflow.triggers.some(
+        (trigger) => trigger.event === "pull_request_target" || trigger.event === "workflow_run",
+      );
+      // A fail-closed actor gate on the job (or inherited from the caller of a reusable
+      // workflow) removes the external-contributor reachability that makes a
+      // contributor ref checkout dangerous. Without this, AF003 reports the hardened
+      // pattern: `pull_request_target` gated on `author_association` with
+      // `persist-credentials: false`, which is the recommended mitigation, not the defect.
+      const jobTrustGate =
+        expressionEnforcesTrustGate(workflow.invocation?.callerIf, workflow.triggers) ||
+        expressionEnforcesTrustGate(job.if, workflow.triggers);
+      const untrusted = privilegedTriggerContext && !jobTrustGate && untrustedRefExpr;
       if (untrusted && (hasWritePrivilege(permissions) || jobSecrets)) {
         findings.push(
           makeFinding(
@@ -156,11 +175,15 @@ export function evaluateRules(
             workflow,
             checkout,
             occurrences.get(checkout)!,
-            ref || "default pull_request merge ref",
+            checkout.with.ref ?? "default ref",
             `privileged job ${job.id}`,
             privilege,
             [
-              { label: "UNTRUSTED_REF", description: ref, range: checkout.range },
+              {
+                label: "UNTRUSTED_REF",
+                description: checkout.with.ref ?? "default ref",
+                range: checkout.range,
+              },
               {
                 label: "UNTRUSTED_REPOSITORY_CONTENT",
                 description: `checkout in ${job.id}`,

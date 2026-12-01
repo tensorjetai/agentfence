@@ -1,0 +1,13 @@
+on: pull_request_target
+permissions:
+  contents: write
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: ./autofix.sh
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

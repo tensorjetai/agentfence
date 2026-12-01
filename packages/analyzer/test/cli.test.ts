@@ -105,7 +105,7 @@ jobs:
   });
 
   it("prints the package version and exits successfully", async () => {
-    expect(await runCli(["--version"])).toEqual({ exitCode: 0, output: "0.1.6\n" });
+    expect(await runCli(["--version"])).toEqual({ exitCode: 0, output: "0.1.7\n" });
   });
 
   it("escapes terminal control characters in text output", async () => {
@@ -334,39 +334,36 @@ jobs:
     try {
       await mkdir(join(root, ".github/workflows"), { recursive: true });
       await mkdir(join(root, ".github/actions/checkout-wrap"), { recursive: true });
+      const child =
+        "on:\n  workflow_call:\n    inputs:\n      ref: {}\njobs:\n  run:\n    steps:\n      - uses: actions/checkout@v5\n        with:\n          ref: ${{ inputs.ref }}\n      - uses: google-github-actions/run-gemini-cli@v0\n        with:\n          prompt: ${{ github.event.comment.body }}\n";
       await writeFile(
         join(root, ".github/actions/checkout-wrap/action.yml"),
         "name: Checkout\ninputs:\n  ref: {}\nruns:\n  using: composite\n  steps:\n    - uses: actions/checkout@v5\n      with:\n        ref: ${{ inputs.ref }}\n",
       );
-      await writeFile(
-        join(root, ".github/workflows/child.yml"),
-        "on:\n  workflow_call:\n    inputs:\n      ref: {}\njobs:\n  run:\n    steps:\n      - uses: actions/checkout@v5\n        with:\n          ref: ${{ inputs.ref }}\n      - uses: google-github-actions/run-gemini-cli@v0\n        with:\n          prompt: ${{ github.event.comment.body }}\n",
-      );
+      // Gated caller: the actor-association check removes external-contributor
+      // reachability, so the contributor ref is no longer an AF003.
+      await writeFile(join(root, ".github/workflows/child-gated.yml"), child);
+      // Ungated caller: same child, so AF003 must propagate across the boundary.
+      await writeFile(join(root, ".github/workflows/child-open.yml"), child);
       await writeFile(
         join(root, ".github/workflows/caller.yml"),
-        "on: issue_comment\npermissions:\n  contents: write\njobs:\n  gated:\n    if: ${{ github.event.comment.author_association == 'OWNER' }}\n    uses: ./.github/workflows/child.yml\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}\n  composite_check:\n    if: github.event.comment.author_association == 'OWNER'\n    steps:\n      - uses: ./.github/actions/checkout-wrap\n        with:\n          ref: ${{ github.event.pull_request.head.ref }}\n",
+        "on: pull_request_target\npermissions:\n  contents: write\njobs:\n  gated:\n    if: ${{ github.event.pull_request.author_association == 'OWNER' }}\n    uses: ./.github/workflows/child-gated.yml\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}\n  open:\n    uses: ./.github/workflows/child-open.yml\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}\n  composite_check:\n    steps:\n      - uses: ./.github/actions/checkout-wrap\n        with:\n          ref: ${{ github.event.pull_request.head.ref }}\n",
       );
       const result = await runCli([], root);
       const report = JSON.parse(result.output);
       expect(report.completeness).toBe("complete");
-      expect(
+      const has = (rule: string, path: string) =>
         report.findings.some(
-          (f: { ruleId: string; path: string }) =>
-            f.ruleId === "AF004" && f.path === ".github/workflows/child.yml",
-        ),
-      ).toBe(false);
-      expect(
-        report.findings.some(
-          (f: { ruleId: string; path: string }) =>
-            f.ruleId === "AF003" && f.path === ".github/workflows/child.yml",
-        ),
-      ).toBe(true);
-      expect(
-        report.findings.some(
-          (f: { ruleId: string; path: string }) =>
-            f.ruleId === "AF003" && f.path === ".github/actions/checkout-wrap/action.yml",
-        ),
-      ).toBe(true);
+          (f: { ruleId: string; path: string }) => f.ruleId === rule && f.path === path,
+        );
+      // The caller's actor gate suppresses both AF004 and AF003 in the gated child.
+      expect(has("AF004", ".github/workflows/child-gated.yml")).toBe(false);
+      expect(has("AF003", ".github/workflows/child-gated.yml")).toBe(false);
+      // Without the gate, both propagate across the reusable-workflow boundary.
+      expect(has("AF004", ".github/workflows/child-open.yml")).toBe(true);
+      expect(has("AF003", ".github/workflows/child-open.yml")).toBe(true);
+      // And through the composite action boundary.
+      expect(has("AF003", ".github/actions/checkout-wrap/action.yml")).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

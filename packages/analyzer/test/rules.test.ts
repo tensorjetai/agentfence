@@ -142,7 +142,7 @@ jobs:
 
   it("AF003 reports contributor checkout in privileged job", () => {
     expectRules(
-      `on: pull_request
+      `on: pull_request_target
 permissions:
   contents: write
 jobs:
@@ -155,11 +155,28 @@ jobs:
       ["AF003"],
     );
     expectRules(
-      `on: pull_request
+      `on: workflow_run
+permissions:
+  contents: write
 jobs:
   x:
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: \${{ github.event.workflow_run.head_sha }}
+`,
+      ["AF003"],
+    );
+    expectRules(
+      `on: pull_request_target
+permissions:
+  contents: write
+jobs:
+  x:
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
       - env:
           TOKEN: \${{ secrets.DEPLOY_TOKEN }}
         run: ./deploy.sh
@@ -168,15 +185,83 @@ jobs:
     );
 
     expectRules(
-      `on: pull_request
+      `on: pull_request_target
 permissions:
   contents: write
 jobs:
   x:
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: refs/pull/\${{ github.event.pull_request.number }}/merge
 `,
       ["AF003"],
+    );
+    // A default checkout under `pull_request_target` resolves to the base ref, which is
+    // trusted maintainer code. The `pull_request_target` risk is untrusted content
+    // reaching a privileged context (AF001/AF004), not the checkout itself.
+    expectNoRules(
+      `on: pull_request_target
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./build.sh
+`,
+    );
+  });
+
+  it("AF003 requires a privileged trigger, not just a contributor ref", () => {
+    // Regression, measured on 211 real repos: AF003 fired critical on 707 of 826
+    // findings for ordinary PR CI. A `pull_request` run gets a read-only token for
+    // forks and has repository secrets withheld, so neither a default checkout nor an
+    // explicit head-ref checkout can write or exfiltrate there. Contributor code and
+    // base-context privileges only coincide under `pull_request_target`/`workflow_run`.
+    const headRef = (event: string) =>
+      `on: ${event}
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
+      - run: npm ci && npm test
+`;
+    // Neutered-token context: silent even with an explicit head ref and a write scope.
+    expectNoRules(headRef("pull_request"));
+    // Privileged context: same checkout is now the real defect.
+    expectRules(headRef("pull_request_target"), ["AF003"]);
+    // Default checkout under `pull_request` is the single most common CI shape.
+    expectNoRules(
+      `on: pull_request
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci && npm test
+`,
+    );
+    // A secret referenced in a fork PR run is still withheld.
+    expectNoRules(
+      `on: pull_request
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          TOKEN: \${{ secrets.DEPLOY_TOKEN }}
+        run: ./deploy.sh
+`,
     );
   });
 
@@ -965,11 +1050,13 @@ jobs:
       ["AF003"],
     );
     expectRules(
-      `on: pull_request
+      `on: pull_request_target
 jobs:
   x:
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
         env:
           TOKEN: \${{ secrets.DEPLOY_TOKEN }}
 `,
@@ -1009,8 +1096,9 @@ jobs:
       - run: npm ci && npm run lint
 `,
     );
-    // Still fires once the read-only job receives secrets.
-    expectRules(
+    // A default checkout under `pull_request` is ordinary CI even when the job
+    // references a secret: GitHub withholds secrets from fork PR runs.
+    expectNoRules(
       `on: pull_request
 permissions:
   contents: read
@@ -1019,6 +1107,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: ./publish.sh
+        env:
+          PUBLISH_TOKEN: \${{ secrets.PUBLISH_TOKEN }}
+`,
+    );
+    // The same checkout under a privileged trigger is the defect: the token now has
+    // base-context write scope and secrets are available.
+    expectRules(
+      `on: pull_request_target
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
       - run: ./publish.sh
         env:
           PUBLISH_TOKEN: \${{ secrets.PUBLISH_TOKEN }}

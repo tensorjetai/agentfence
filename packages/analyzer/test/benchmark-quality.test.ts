@@ -6,9 +6,9 @@ describe("synthetic analyzer quality benchmark", () => {
     const report = createBenchmarkReport();
 
     expect(report.provenance).toContain("not incident replay");
-    expect(report.fixtureCount).toBe(14);
+    expect(report.fixtureCount).toBe(17);
     expect(report.fixtureCoverage).toBe(1);
-    expect(report.completenessMatches).toBe(14);
+    expect(report.completenessMatches).toBe(17);
     expect(report.perRule.AF001).toMatchObject({
       truePositive: 5,
       falsePositive: 0,
@@ -27,7 +27,15 @@ describe("synthetic analyzer quality benchmark", () => {
       falseNegative: 0,
       precision: 1,
     });
-    expect(report.perRule.AF003.precision).toBeNull();
+    // AF003 was unpinned until 0.1.7, which is how it came to report ordinary fork CI as
+    // critical across most of the ecosystem. One true positive, one gated hardening, and
+    // one fork-CI baseline now hold both halves of the invariant.
+    expect(report.perRule.AF003).toMatchObject({
+      truePositive: 1,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+    });
     expect(report.perRule.AF008).toMatchObject({
       truePositive: 1,
       falsePositive: 0,

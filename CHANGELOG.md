@@ -2,7 +2,35 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.6]
+## [0.1.7]
+
+### Fixed
+
+- **`AF003` no longer reports ordinary fork CI as critical.** The rule gated on the checkout ref
+  alone, so any `actions/checkout` resolving to contributor content in a job with write scopes or
+  secrets was flagged. It now also requires a trigger that runs with base-context privileges
+  (`pull_request_target` or `workflow_run`) and honours a fail-closed `author_association` gate on
+  the job. GitHub gives a fork `pull_request` run a read-only token and withholds repository
+  secrets, so a contributor ref checkout there can neither push nor read secrets — it is the
+  mainstream PR CI shape. Measured across 60 real repositories: `AF003` findings fell from 426 to
+  16 (−96.2%), critical findings from 1,025 to 619 (−39.6%). The 16 remaining findings were each
+  verified in the raw file as explicit contributor refs under a privileged trigger with no actor
+  gate. The reduction is stated in findings, not as a false-positive rate: the removed findings were
+  classified by mechanism and spot-checked, not hand-labeled as a corpus. See [scanner comparison — AF003 precision](docs/scanner-comparison.md#af003-precision-a-correction-we-shipped-in-017).
+- **`AF003` now respects trust gates inherited from a reusable-workflow caller**, matching how
+  `AF004` already treated them.
+
+### Added
+
+- Three benchmark corpus fixtures pinning the `AF003` invariant:
+  `checkout-head-ref-vulnerable` (true positive), `checkout-head-ref-hardened` (actor-gated), and
+  `checkout-fork-ci-baseline` (the false-positive class itself). The corpus previously had no
+  `AF003` fixture, which is how the rule shipped with 96.2% of its output in one class being wrong.
+
+### Changed
+
+- Benchmark corpus is now 17 files (10 vulnerable, 7 hardened). `zizmor` and AgentFence were re-run
+  over all 17; CodeQL was not, and its column in the comparison is scoped accordingly.
 
 - Resolve GitHub Actions YAML aliases within parser limits, including jobs and steps reused through aliases.
 - Give each workflow finding a stable job- and step-specific ID. Existing workflow findings may reappear as new on upgrade because older IDs could represent several occurrences.

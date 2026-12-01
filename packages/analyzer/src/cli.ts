@@ -14,7 +14,7 @@ const MAX_INPUT_BYTES = 1_000_000;
 const MAX_REPOSITORY_BYTES = 10_000_000;
 const MAX_PREPARED_WORKFLOWS = 2_000;
 const POLICY_PATH = ".agentfence.yml";
-const SCANNER_VERSION = "0.1.6";
+const SCANNER_VERSION = "0.1.7";
 
 const severityRank: Record<Severity, number> = {
   low: 0,

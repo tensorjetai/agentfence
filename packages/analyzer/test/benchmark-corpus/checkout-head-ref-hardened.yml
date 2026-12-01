@@ -1,0 +1,18 @@
+on: pull_request_target
+permissions:
+  contents: write
+jobs:
+  autofix:
+    # Fail-closed actor gate: an external contributor cannot reach this job, so the
+    # contributor head ref below is not attacker-reachable. This is the recommended
+    # mitigation, not the defect.
+    if: >-
+      github.event.pull_request.author_association == 'OWNER' ||
+      github.event.pull_request.author_association == 'MEMBER'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: ./autofix.sh

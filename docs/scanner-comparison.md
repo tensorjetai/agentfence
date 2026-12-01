@@ -35,7 +35,7 @@ agent as a program with inputs and capabilities.
 | CodeQL     | CLI 2.27.6, `codeql/actions-queries@0.6.41` | standalone `database create --language=actions` + `database analyze`, `actions-security-extended.qls` |
 
 Host: macOS (Darwin 27.2, arm64). All three ran against the **same directory**, a git repo
-containing the 14-file corpus in
+containing the 17-file corpus in
 [`packages/analyzer/test/benchmark-corpus/`](../packages/analyzer/test/benchmark-corpus) plus the
 two MCP config files at their conventional paths (`.mcp.json`, `.cursor/mcp.json`).
 
@@ -63,31 +63,41 @@ codeql database analyze db --format=sarif-latest --output=out.sarif --rerun --no
 
 ## Corpus A — synthetic vulnerable/hardened pairs
 
-9 vulnerable files, 5 hardened controls (14 files total). Each vulnerable file encodes one defect
+10 vulnerable files, 7 hardened controls (17 files total). Each vulnerable file encodes one defect
 class; its hardened sibling is the same workflow with that class fixed. **A scanner that cannot
 distinguish the pair has no signal on that class.**
 
+CodeQL was not re-run for the three files added in 0.1.7, so its column covers the original 14
+files only and its totals are left unchanged rather than extrapolated. zizmor and AgentFence were
+re-run over all 17.
+
 ### Findings per file
 
-| File                                 | zizmor | CodeQL | AgentFence |
-| ------------------------------------ | -----: | -----: | ---------: |
-| `agent-shell-vulnerable`             |      2 |      1 |          1 |
-| `checkout-credentials-vulnerable`    |      4 |      1 |          4 |
-| `claude-base-action-vulnerable`      |      1 |      1 |          4 |
-| `claude-env-intermediary-vulnerable` |      2 |      1 |          3 |
-| `codex-prompt-vulnerable`            |      1 |      1 |          4 |
-| `gemini-p2s-vulnerable`              |      3 |      1 |          3 |
-| `partial-expression`                 |      1 |      1 |          3 |
-| `ghaw-read-only.md`                  |      0 |      0 |          1 |
-| `.mcp.json` (unpinned server)        |      0 |      0 |          1 |
-| **vulnerable total**                 | **14** |  **7** |     **24** |
-| `agent-shell-hardened`               |      1 |      1 |          0 |
-| `checkout-credentials-hardened`      |      3 |      1 |          0 |
-| `claude-env-intermediary-hardened`   |      1 |      1 |          0 |
-| `codex-prompt-hardened`              |      1 |      1 |          0 |
-| `.cursor/mcp.json` (pinned)          |      0 |      0 |          0 |
-| **hardened total**                   |  **6** |  **4** |      **0** |
-| **corpus total**                     | **20** | **11** |     **24** |
+| File                                 | zizmor |   CodeQL | AgentFence |
+| ------------------------------------ | -----: | -------: | ---------: |
+| `agent-shell-vulnerable`             |      2 |        1 |          1 |
+| `checkout-credentials-vulnerable`    |      4 |        1 |          4 |
+| `checkout-head-ref-vulnerable`       |      3 |      n/a |          1 |
+| `claude-base-action-vulnerable`      |      1 |        1 |          4 |
+| `claude-env-intermediary-vulnerable` |      2 |        1 |          3 |
+| `codex-prompt-vulnerable`            |      1 |        1 |          4 |
+| `gemini-p2s-vulnerable`              |      3 |        1 |          3 |
+| `partial-expression`                 |      1 |        1 |          3 |
+| `ghaw-read-only.md`                  |      0 |        0 |          1 |
+| `.mcp.json` (unpinned server)        |      0 |        0 |          1 |
+| **vulnerable total**                 | **17** |  **7**\* |     **25** |
+| `agent-shell-hardened`               |      1 |        1 |          0 |
+| `checkout-credentials-hardened`      |      3 |        1 |          0 |
+| `checkout-head-ref-hardened`         |      2 |      n/a |          0 |
+| `checkout-fork-ci-baseline`          |      2 |      n/a |          0 |
+| `claude-env-intermediary-hardened`   |      1 |        1 |          0 |
+| `codex-prompt-hardened`              |      1 |        1 |          0 |
+| `.cursor/mcp.json` (pinned)          |      0 |        0 |          0 |
+| **hardened total**                   | **10** |  **4**\* |      **0** |
+| **corpus total**                     | **27** | **11**\* |     **25** |
+
+\* CodeQL totals cover the original 14 files (11 YAML workflows); the three files added in 0.1.7
+were not re-scanned with CodeQL.
 
 ### Which rules fired
 
@@ -96,8 +106,8 @@ distinguish the pair has no signal on that class.**
 
 **CodeQL on vulnerable files:** `actions/unpinned-tag` ×7 — one per file, and nothing else.
 
-**AgentFence on vulnerable files:** `AF001` ×5, `AF002` ×2, `AF004` ×7, `AF005` ×6, `AF006` ×2,
-`AF007` ×1, `AF008` ×1.
+**AgentFence on vulnerable files:** `AF001` ×5, `AF002` ×2, `AF003` ×1, `AF004` ×7, `AF005` ×6,
+`AF006` ×2, `AF007` ×1, `AF008` ×1.
 
 ### The part that matters: the hardened controls
 
@@ -250,13 +260,65 @@ committed MCP config, AgentFence will find nothing for you and zizmor is the rig
 
 ## Corpus A file count note
 
-The 14 corpus files live in
+The 17 corpus files live in
 [`packages/analyzer/test/benchmark-corpus/`](../packages/analyzer/test/benchmark-corpus). The two
 MCP configs are stored there as `mcp-unpinned.json` / `mcp-pinned.json` and must be placed at
 `.mcp.json` and `.cursor/mcp.json` for any scanner to see them (see reproduce snippet). CodeQL
-reported "11 out of 11 GitHub Actions files": the 11 YAML workflows. It does not parse the
+reported "11 out of 11 GitHub Actions files": the 11 YAML workflows as they stood before 0.1.7. It does not parse the
 `.md` agentic workflow or the MCP JSON configs, which is why both score 0 there rather than
 being absent from the corpus.
+
+---
+
+## AF003 precision: a correction we shipped in 0.1.7
+
+The first version of `AF003` gated on the checkout **ref** alone. Any `actions/checkout` that
+resolved to contributor-controlled content in a job with write scopes or secrets was reported
+critical. Measured against 60 real repositories drawn from the discovery set behind this document,
+that produced **426 AF003 findings; tightening the rule removed 410 of them, a 96.2% reduction**.
+
+The mechanism we had skipped is GitHub's per-event token model:
+
+| Trigger               | Default checkout resolves to | Token for a fork contributor | Repository secrets |
+| --------------------- | ---------------------------- | ---------------------------- | ------------------ |
+| `pull_request`        | PR merge ref (contributor)   | **read-only**                | **withheld**       |
+| `pull_request_target` | base ref (trusted)           | write scope                  | available          |
+| `workflow_run`        | default branch (trusted)     | write scope                  | available          |
+
+Contributor code and a privileged token therefore only coincide when the trigger runs with
+**base-context privileges** _and_ the ref explicitly points at contributor code. A `pull_request`
+checkout is contributor code behind a neutered token: it can neither push nor read secrets, which
+is why it is the mainstream PR CI shape across the ecosystem. A fail-closed `author_association`
+gate on the job removes the external reachability the same way.
+
+`AF003` now requires both halves and honours the job-level actor gate. On the same 60 repositories:
+
+| Metric (60 real repos) | 0.1.6 | 0.1.7 | Change |
+| ---------------------- | ----: | ----: | -----: |
+| `AF003` findings       |   426 |    16 | −96.2% |
+| Critical findings      | 1,025 |   619 | −39.6% |
+| All findings           | 1,657 | 1,320 | −20.3% |
+
+**How this was verified.** The 16 remaining findings were each read in the raw file: every one is an explicit
+`github.event.pull_request.head.*`, `refs/pull/...`, or `workflow_run.head_*` ref under
+`pull_request_target` or `workflow_run`, in a job with no actor gate. Repositories that hardened the
+pattern — `author_association` allowlists, `persist-credentials: false`, same-repo-only checks — went
+silent, which is the behaviour a hardened control should produce.
+
+The 410 removed findings were classified by mechanism (contributor ref under a `pull_request`
+trigger, where GitHub caps the fork token to read-only and withholds secrets) and spot-checked
+against the raw workflows, not hand-labeled as a corpus. We are therefore claiming a 96.2%
+reduction in **findings**, not a measured false-positive rate: establishing the latter needs an
+independently labeled corpus, which we do not have.
+
+Three corpus fixtures now pin the invariant so it cannot regress silently: `checkout-head-ref-vulnerable`
+(true positive), `checkout-head-ref-hardened` (actor-gated), and `checkout-fork-ci-baseline` (the
+false-positive class itself). Before 0.1.7 the corpus had **no `AF003` fixture at all**, which is how
+the rule shipped with 96.2% of its output in one class being wrong.
+
+We are publishing this because a scanner that quietly narrows its own rules is not auditable. The
+earlier numbers in this document were produced with the loose rule; the corpus totals above are the
+corrected ones.
 
 ---
 

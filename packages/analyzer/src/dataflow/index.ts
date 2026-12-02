@@ -56,7 +56,19 @@ function resolveTaint(
     return undefined;
   }
   const direct = taintForReference(path);
-  if (direct) return { label: direct, source: path };
+  if (direct) {
+    // Only a verified dispatch context makes these operator inputs. Ignore them
+    // during traversal so a separate public source in the same binding still reaches the sink.
+    if (
+      direct === "WORKFLOW_DISPATCH_INPUT" &&
+      workflow.triggers.some(({ event }) => event === "workflow_dispatch") &&
+      (path.startsWith("github.event.inputs.") ||
+        !workflow.triggers.some(({ event }) => event === "workflow_call"))
+    ) {
+      return undefined;
+    }
+    return { label: direct, source: path };
+  }
   if (/^(?:steps|jobs|needs)\..*\.outputs\./.test(path)) {
     const agentOutput = resolveAgentOutput(workflow, job, step, path, new Set());
     if (agentOutput) return { label: "AGENT_OUTPUT", source: agentOutput };

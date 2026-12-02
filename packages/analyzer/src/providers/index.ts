@@ -254,7 +254,9 @@ export function hasImplicitWriteActorGuard(
     return false;
 
   const overrideInputs =
-    profile.provider === "codex" ? ["allow-users", "allow-bot-users"] : ["allowed_non_write_users"];
+    profile.provider === "codex"
+      ? ["allow-users", "allow-bot-users"]
+      : ["allowed_non_write_users", "allowed_bots"];
   const permitsNonWriters = overrideInputs.some((input) => (step.with[input] ?? "").trim());
   const botBypass =
     profile.provider === "codex" &&

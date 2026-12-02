@@ -2,6 +2,12 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Keep AF004 active when a Claude action uses an input that allows bots to bypass its write-access check.
+- Apply job permission limits only to the default workflow token in AF008. A persisted custom checkout token or SSH key keeps the finding active when its scope is unknown.
+- Preserve AF001 and AF006 for unresolved reusable workflow inputs. Manual dispatch inputs are filtered during traversal so public event text in the same binding remains visible.
+
 ## [0.1.8]
 
 ### Fixed
@@ -28,10 +34,9 @@ All notable changes to AgentFence are documented here. The format follows [Keep 
   rather than an escalation path. Across 60 real repositories: 118 → 88 findings (−25.4%).
 - **`AF001` and `AF006` no longer treat operator-supplied inputs as attacker-controlled.**
   `workflow_call` inputs and `github.event.inputs.*` were taint sources. Starting a
-  `workflow_dispatch` run requires write access, and `workflow_call` requires a caller in the same
-  repository or organisation; that actor already chooses what the job executes. The
-  `WORKFLOW_DISPATCH_INPUT` label is retained so it still appears in a trace alongside a genuine
-  source. Across 60 real repositories: `AF001` 307 → 249, `AF006` 291 → 243.
+  `workflow_dispatch` run requires write access. This release extended the exemption to
+  `workflow_call` inputs with unresolved callers, which is addressed in the follow-up above.
+  Across 60 real repositories: `AF001` 307 → 249, `AF006` 291 → 243.
 
   Total findings across the 60 repositories: 1,320 → 955 (−27.7%). As with 0.1.7 these are stated as
   reductions in findings, not measured false-positive rates — the removed findings were classified

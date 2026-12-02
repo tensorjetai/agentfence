@@ -2,7 +2,7 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.9]
 
 - Keep AF004 active when a Claude action uses an input that allows bots to bypass its write-access check.
 - Apply job permission limits only to the default workflow token in AF008. A persisted custom checkout token or SSH key keeps the finding active when its scope is unknown.

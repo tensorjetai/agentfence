@@ -39,11 +39,6 @@ await replaceExact(
   `const SCANNER_VERSION = "${version}";`,
 );
 await replaceExact(
-  "packages/analyzer/test/cli.test.ts",
-  /output: "\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\\n"/,
-  `output: "${version}\\n"`,
-);
-await replaceExact(
   "docs/local-scanner.md",
   /`@tensorjetai\/agentfence` v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/,
   `\`@tensorjetai/agentfence\` v${version}`,

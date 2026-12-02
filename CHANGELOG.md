@@ -2,6 +2,63 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8]
+
+### Fixed
+
+- **`AF004` now recognises the actor guard built into `anthropics/claude-code-action`.** The guard
+  was declared for `openai/codex-action` only. Verified in upstream source: `run.ts` calls
+  `checkWritePermissions()` and throws when the actor lacks write access, for its entity events
+  (`issues`, `issue_comment`, `pull_request`, `pull_request_review`, `pull_request_review_comment`)
+  plus `workflow_run`. The rule is therefore event-scoped, matching the action: a workflow that also
+  triggers on `schedule`, `workflow_dispatch`, `repository_dispatch` or `discussion` is still
+  reported, because the action does not authorise those paths. `allowed_non_write_users` disables the
+  guard and is treated as no guard. `anthropics/claude-code-base-action` has no such check upstream
+  and remains unguarded. Across 60 real repositories: 149 → 116 findings (−22.1%).
+- **`AF005` no longer reports mandatory and non-privileged scopes as excessive.**
+  `excessivePermissions()` returned true for any `*:write`. `copilot-requests: write` is the scope a
+  Copilot agent job must hold to run at all, so every `gh-aw` workflow was being told its required
+  configuration was a misconfiguration; `id-token: write` mints an OIDC token for an external
+  audience and grants nothing in the repository. An omitted `permissions:` key still counts as
+  privileged, because GitHub falls back to the repository default. Across 60 real repositories:
+  427 → 231 findings (−45.9%).
+- **`AF008` now requires a repository-writable scope.** The rule fired on any persisted checkout
+  credential beside an agent step without asking whether that credential can change the repository.
+  A job whose only write scope is `id-token` persists a token that cannot write, which is hygiene
+  rather than an escalation path. Across 60 real repositories: 118 → 88 findings (−25.4%).
+- **`AF001` and `AF006` no longer treat operator-supplied inputs as attacker-controlled.**
+  `workflow_call` inputs and `github.event.inputs.*` were taint sources. Starting a
+  `workflow_dispatch` run requires write access, and `workflow_call` requires a caller in the same
+  repository or organisation; that actor already chooses what the job executes. The
+  `WORKFLOW_DISPATCH_INPUT` label is retained so it still appears in a trace alongside a genuine
+  source. Across 60 real repositories: `AF001` 307 → 249, `AF006` 291 → 243.
+
+  Total findings across the 60 repositories: 1,320 → 955 (−27.7%). As with 0.1.7 these are stated as
+  reductions in findings, not measured false-positive rates — the removed findings were classified
+  by mechanism and spot-checked, not hand-labeled.
+
+### Added
+
+- Six benchmark corpus fixtures pinning the shapes above. Three are **baselines** rather than
+  hardened files: a baseline must still report something, with its exact rule set pinned, so a
+  precision fix cannot silently become a coverage hole. Corpus A grows to 23 files (10 vulnerable,
+  7 hardened, 3 baselines, plus the partial-expression, `gh-aw` and MCP cases). `zizmor` and
+  AgentFence were re-run over all 23 — corpus total 40 vs 36, hardened set 10 vs **0** — and CodeQL
+  was not, so its column stays scoped to the original 14 files rather than extrapolated.
+
+### Notes
+
+All four defects were found by reading real repositories while preparing security disclosures, not
+by the existing test suite. The corpus could not have caught them: it was written by the same person
+who wrote the rules, and encoded the same assumptions. Full write-up in
+[scanner comparison — four more precision defects](docs/scanner-comparison.md#four-more-precision-defects-found-by-trying-to-email-people-018).
+
+Two tempting changes were deliberately **not** made: crediting the actor guard to SHA-pinned actions
+(the YAML parser does not retain the `# v1` comment, so the pin cannot be resolved to a release and
+guessing would err unsafe), and letting an actor gate silence `AF001` (a gate authorises the actor,
+not every author in the payload — on `issues` the text belongs to the issue author, and `AF001`'s
+documented remediation is "add a gate, _then_ isolate write operations").
+
 ## [0.1.7]
 
 ### Fixed

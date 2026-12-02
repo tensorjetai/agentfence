@@ -35,7 +35,7 @@ agent as a program with inputs and capabilities.
 | CodeQL     | CLI 2.27.6, `codeql/actions-queries@0.6.41` | standalone `database create --language=actions` + `database analyze`, `actions-security-extended.qls` |
 
 Host: macOS (Darwin 27.2, arm64). All three ran against the **same directory**, a git repo
-containing the 17-file corpus in
+containing the 23-file corpus in
 [`packages/analyzer/test/benchmark-corpus/`](../packages/analyzer/test/benchmark-corpus) plus the
 two MCP config files at their conventional paths (`.mcp.json`, `.cursor/mcp.json`).
 
@@ -63,51 +63,67 @@ codeql database analyze db --format=sarif-latest --output=out.sarif --rerun --no
 
 ## Corpus A — synthetic vulnerable/hardened pairs
 
-10 vulnerable files, 7 hardened controls (17 files total). Each vulnerable file encodes one defect
-class; its hardened sibling is the same workflow with that class fixed. **A scanner that cannot
-distinguish the pair has no signal on that class.**
+10 vulnerable files, 7 hardened controls, 3 precision baselines (23 files total). Each vulnerable
+file encodes one defect class; its hardened sibling is the same workflow with that class fixed.
+**A scanner that cannot distinguish the pair has no signal on that class.**
 
-CodeQL was not re-run for the three files added in 0.1.7, so its column covers the original 14
-files only and its totals are left unchanged rather than extrapolated. zizmor and AgentFence were
-re-run over all 17.
+The baselines are a third category added in 0.1.8. They are shapes that _should_ report something,
+but not everything: an agent action that authorises its own actor, a job whose only write scope is
+`id-token`, and ordinary fork CI. Pinning the exact rule set they produce is what stops a precision
+fix from silently becoming a coverage hole.
+
+CodeQL was not re-run for the nine files added in 0.1.7 and 0.1.8, so its column covers the original
+14 files only and its totals are left unchanged rather than extrapolated. zizmor and AgentFence were
+re-run over all 23.
 
 ### Findings per file
 
-| File                                 | zizmor |   CodeQL | AgentFence |
-| ------------------------------------ | -----: | -------: | ---------: |
-| `agent-shell-vulnerable`             |      2 |        1 |          1 |
-| `checkout-credentials-vulnerable`    |      4 |        1 |          4 |
-| `checkout-head-ref-vulnerable`       |      3 |      n/a |          1 |
-| `claude-base-action-vulnerable`      |      1 |        1 |          4 |
-| `claude-env-intermediary-vulnerable` |      2 |        1 |          3 |
-| `codex-prompt-vulnerable`            |      1 |        1 |          4 |
-| `gemini-p2s-vulnerable`              |      3 |        1 |          3 |
-| `partial-expression`                 |      1 |        1 |          3 |
-| `ghaw-read-only.md`                  |      0 |        0 |          1 |
-| `.mcp.json` (unpinned server)        |      0 |        0 |          1 |
-| **vulnerable total**                 | **17** |  **7**\* |     **25** |
-| `agent-shell-hardened`               |      1 |        1 |          0 |
-| `checkout-credentials-hardened`      |      3 |        1 |          0 |
-| `checkout-head-ref-hardened`         |      2 |      n/a |          0 |
-| `checkout-fork-ci-baseline`          |      2 |      n/a |          0 |
-| `claude-env-intermediary-hardened`   |      1 |        1 |          0 |
-| `codex-prompt-hardened`              |      1 |        1 |          0 |
-| `.cursor/mcp.json` (pinned)          |      0 |        0 |          0 |
-| **hardened total**                   | **10** |  **4**\* |      **0** |
-| **corpus total**                     | **27** | **11**\* |     **25** |
+| File                                     | zizmor |   CodeQL | AgentFence |
+| ---------------------------------------- | -----: | -------: | ---------: |
+| `agent-shell-vulnerable`                 |      2 |        1 |          1 |
+| `checkout-credentials-vulnerable`        |      4 |        1 |          4 |
+| `checkout-head-ref-vulnerable`           |      3 |      n/a |          1 |
+| `checkout-writable-scope-vulnerable`     |      4 |      n/a |          4 |
+| `actor-guard-unguarded-event-vulnerable` |      1 |      n/a |          3 |
+| `claude-base-action-vulnerable`          |      1 |        1 |          4 |
+| `claude-env-intermediary-vulnerable`     |      2 |        1 |          3 |
+| `codex-prompt-vulnerable`                |      1 |        1 |          4 |
+| `gemini-p2s-vulnerable`                  |      3 |        1 |          3 |
+| `partial-expression`                     |      1 |        1 |          3 |
+| `ghaw-read-only.md`                      |      0 |        0 |          1 |
+| `.mcp.json` (unpinned server)            |      0 |        0 |          1 |
+| **vulnerable total**                     | **22** |  **7**\* |     **32** |
+| `agent-shell-hardened`                   |      1 |        1 |          0 |
+| `checkout-credentials-hardened`          |      3 |        1 |          0 |
+| `checkout-head-ref-hardened`             |      2 |      n/a |          0 |
+| `claude-env-intermediary-hardened`       |      1 |        1 |          0 |
+| `codex-prompt-hardened`                  |      1 |        1 |          0 |
+| `permissions-copilot-requests-hardened`  |      1 |      n/a |          0 |
+| `dispatch-input-not-taint-hardened`      |      1 |      n/a |          0 |
+| `.cursor/mcp.json` (pinned)              |      0 |        0 |          0 |
+| **hardened total**                       | **10** |  **4**\* |      **0** |
+| `checkout-fork-ci-baseline`              |      2 |      n/a |          0 |
+| `actor-guard-builtin-baseline`           |      2 |      n/a |          2 |
+| `checkout-idtoken-only-baseline`         |      4 |      n/a |          2 |
+| **baseline total**                       |  **8** |      n/a |      **4** |
+| **corpus total**                         | **40** | **11**\* |     **36** |
 
-\* CodeQL totals cover the original 14 files (11 YAML workflows); the three files added in 0.1.7
-were not re-scanned with CodeQL.
+\* CodeQL totals cover the original 14 files (11 YAML workflows); the files added in 0.1.7 and
+0.1.8 were not re-scanned with CodeQL.
+
+The hardened set scores **0** for AgentFence and **10** for zizmor. The baseline set scores 4 for
+AgentFence by design: those findings are the rules firing on the one axis that is still exposed
+while staying silent on the axis that is fixed.
 
 ### Which rules fired
 
-**zizmor on vulnerable files:** `unpinned-uses` ×8, `dangerous-triggers` ×3,
-`template-injection` ×2 (both `Informational`), `artipacked` ×1.
+**zizmor on vulnerable files:** `unpinned-uses` ×11, `dangerous-triggers` ×5,
+`template-injection` ×2 (both `Informational`), `artipacked` ×3.
 
 **CodeQL on vulnerable files:** `actions/unpinned-tag` ×7 — one per file, and nothing else.
 
-**AgentFence on vulnerable files:** `AF001` ×5, `AF002` ×2, `AF003` ×1, `AF004` ×7, `AF005` ×6,
-`AF006` ×2, `AF007` ×1, `AF008` ×1.
+**AgentFence on vulnerable files:** `AF001` ×6, `AF002` ×2, `AF003` ×1, `AF004` ×8, `AF005` ×7,
+`AF006` ×2, `AF007` ×1, `AF008` ×2.
 
 ### The part that matters: the hardened controls
 
@@ -260,13 +276,14 @@ committed MCP config, AgentFence will find nothing for you and zizmor is the rig
 
 ## Corpus A file count note
 
-The 17 corpus files live in
-[`packages/analyzer/test/benchmark-corpus/`](../packages/analyzer/test/benchmark-corpus). The two
-MCP configs are stored there as `mcp-unpinned.json` / `mcp-pinned.json` and must be placed at
-`.mcp.json` and `.cursor/mcp.json` for any scanner to see them (see reproduce snippet). CodeQL
-reported "11 out of 11 GitHub Actions files": the 11 YAML workflows as they stood before 0.1.7. It does not parse the
-`.md` agentic workflow or the MCP JSON configs, which is why both score 0 there rather than
-being absent from the corpus.
+The 23 corpus files live in
+[`packages/analyzer/test/benchmark-corpus/`](../packages/analyzer/test/benchmark-corpus) — 20 YAML
+workflows, one `gh-aw` Markdown workflow, and two MCP configs. The MCP configs are stored there as
+`mcp-unpinned.json` / `mcp-pinned.json` and must be placed at `.mcp.json` and `.cursor/mcp.json` for
+any scanner to see them (see reproduce snippet). CodeQL reported "11 out of 11 GitHub Actions files":
+the 11 YAML workflows as they stood before 0.1.7, which is the scope of its column in the table
+above. It does not parse the `.md` agentic workflow or the MCP JSON configs, which is why both score
+0 there rather than being absent from the corpus.
 
 ---
 
@@ -319,6 +336,77 @@ the rule shipped with 96.2% of its output in one class being wrong.
 We are publishing this because a scanner that quietly narrows its own rules is not auditable. The
 earlier numbers in this document were produced with the loose rule; the corpus totals above are the
 corrected ones.
+
+---
+
+## Four more precision defects, found by trying to email people (0.1.8)
+
+After 0.1.7 we built an outreach list from the scan output and started reading the flagged files
+before writing to their maintainers. Reading real CI broke four more assumptions. All four failed in
+the same direction: the scanner reported a risk that was not there.
+
+| Rule            | Defect                                                                                                                                                                                                | Effect on 60 real repos  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `AF004`         | The provider actor guard was declared for `codex-action` only. `claude-code-action` has one too, and it was not modelled at all.                                                                      | 149 → 116 (−22.1%)       |
+| `AF005`         | `excessivePermissions()` returned true for any `*:write`, including `copilot-requests` — the scope a Copilot agent job **must** have to run — and `id-token`, which grants nothing in the repository. | 427 → 231 (−45.9%)       |
+| `AF008`         | Fired on any persisted checkout credential beside an agent step, without asking whether that credential can write anything.                                                                           | 118 → 88 (−25.4%)        |
+| `AF001`/`AF006` | `workflow_call` inputs and `github.event.inputs.*` were treated as attacker-controlled taint sources.                                                                                                 | 307 → 249 / 291 → 243    |
+| —               | **All findings**                                                                                                                                                                                      | **1,320 → 955 (−27.7%)** |
+
+### The guard we did not model
+
+`anthropics/claude-code-action` refuses to act on a non-writer's mention unless the workflow opts
+out. Verified in upstream source rather than inferred:
+
+- `src/entrypoints/run.ts` — `if (isEntityContext(context) || isWorkflowRunEvent(context))` then
+  `checkWritePermissions(...)`, throwing when the actor lacks write access.
+- `ENTITY_EVENT_NAMES` — `issues`, `issue_comment`, `pull_request`, `pull_request_review`,
+  `pull_request_review_comment`. `workflow_run` is checked too. `schedule`, `workflow_dispatch` and
+  `repository_dispatch` are **not**, so the guard is event-scoped and the rule had to become
+  event-scoped with it.
+- `allowed_non_write_users` relaxes it; `"*"` disables it. Anthropic's own
+  `.github/workflows/non-write-users-check.yml` posts a warning on any PR that adds the input.
+
+`openai/codex-action` guards unconditionally — `Check repository write access` is an unguarded
+composite step in its `action.yml`. `anthropics/claude-code-base-action` has no such check at all,
+which is why it stays the unguarded control in our tests.
+
+The consequence for a repository is the interesting part. A workflow with no override is protected
+by the action's own gate. A workflow that sets `allowed_non_write_users: "*"` has switched it off.
+The two repositories we are most confident reporting are the two that set `"*"` — they are not the
+weak-looking ones, they are the ones that disabled the control.
+
+### What we deliberately did not claim
+
+Two things were tempting and wrong, and both were caught before shipping:
+
+- **Not crediting SHA pins.** The guard is a property of a release, and the YAML parser does not
+  retain the `# v1` comment beside `@88c168b3…`. Asserting the guard for an unresolvable SHA would
+  be a guess in the unsafe direction, so a SHA-pinned action is still reported. Resolving SHA → tag
+  is the follow-up that closes this properly.
+- **Not letting an actor gate silence `AF001`.** A gate authorises the _actor_. On `issue_comment`
+  the commenter is the actor, but on `issues` the text belongs to the issue author, who may be
+  anyone while a maintainer's comment is what started the run. `AF001`'s documented remediation is
+  "add a gate, **then** isolate write operations" — a gate alone does not clear it. We prototyped
+  that suppression, found it contradicted the documented behaviour and six existing tests, and
+  reverted it.
+
+### Why the corpus did not catch any of this
+
+It could not have. We wrote the corpus, so it encoded our assumptions: no `workflow_call` fixture,
+no read-only-agent-job fixture, no `copilot-requests`-only fixture, no agent-action-with-a-built-in
+gate fixture. The 0.1.7 `AF003` bug had the same cause — the corpus contained no `AF003` fixture at
+all.
+
+Six fixtures now pin these shapes, three of them **baselines** rather than hardened files: a
+baseline is a workflow that must still report something, with the exact rule set pinned. That is
+what keeps a precision fix from quietly becoming a coverage hole. Corpus A is now 23 files and both
+zizmor and AgentFence were re-run over all of them; CodeQL was not, and its column stays scoped to
+the original 14.
+
+The uncomfortable summary: four of the five defects we have shipped fixes for were found by
+attempting to contact 200 maintainers, not by our own test suite. Reading other people's code found
+in one day what a self-authored corpus could not find at all.
 
 ---
 

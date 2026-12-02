@@ -1,0 +1,13 @@
+on: issue_comment
+permissions:
+  contents: write
+jobs:
+  # anthropics/claude-code-action@v1 authorises the actor itself on its entity events:
+  # src/entrypoints/run.ts throws unless the actor holds write access, so a non-writer
+  # comment never reaches the prompt. AF004 must not claim an ungated public trigger.
+  claude:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: ${{ github.event.comment.body }}

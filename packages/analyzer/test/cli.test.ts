@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyzeLocalPaths, runCli } from "../src/cli.js";
@@ -105,7 +105,12 @@ jobs:
   });
 
   it("prints the package version and exits successfully", async () => {
-    expect(await runCli(["--version"])).toEqual({ exitCode: 0, output: "0.1.7\n" });
+    // Read from package.json rather than a literal: SCANNER_VERSION is a literal in the CLI, so a
+    // bump that misses it should fail here instead of in CI after the packages are built.
+    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+      version: string;
+    };
+    expect(await runCli(["--version"])).toEqual({ exitCode: 0, output: `${pkg.version}\n` });
   });
 
   it("escapes terminal control characters in text output", async () => {

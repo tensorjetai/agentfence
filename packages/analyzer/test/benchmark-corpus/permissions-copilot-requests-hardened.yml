@@ -1,0 +1,13 @@
+on: workflow_dispatch
+permissions:
+  copilot-requests: write
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      # gh-aw compiles every agent job with exactly this scope. Reporting it as excess
+      # told all 11 Azure gh-aw workflows their mandatory configuration was wrong.
+      - uses: anthropics/claude-code-action@v1
+        with:
+          allowed_non_write_users: "*"
+          prompt: ${{ github.event.inputs.context }}

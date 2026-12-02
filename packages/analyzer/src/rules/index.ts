@@ -51,6 +51,12 @@ export function evaluateRules(
       const trustedGate = hasTrustGate(workflow, job, agent);
       const paths = promptTaintPaths(workflow, job, agent);
       for (const path of paths) {
+        // Dispatch and `workflow_call` inputs are supplied by an actor who already holds permission
+        // to start this run: `workflow_dispatch` needs write access and `workflow_call` needs a
+        // caller in the same repository or organisation. That actor can already choose what the job
+        // executes, so the input is not an attacker-controlled boundary and does not belong in the
+        // taint rules. The label is kept so it still shows in a trace alongside a real source.
+        if (path.label === "WORKFLOW_DISPATCH_INPUT") continue;
         if (privilege.length > 0 || hasSecrets || agent.capabilities.includes("SHELL_CAPABILITY")) {
           findings.push(
             makeFinding(
@@ -204,7 +210,7 @@ export function evaluateRules(
     // `critical`, so this surfaces in reports without breaking existing CI. With no
     // policy file the threshold is `low` and every severity blocks.
     const lastAgentIndex = job.steps.findLastIndex((step) => step.kind === "agent");
-    if (lastAgentIndex >= 0) {
+    if (lastAgentIndex >= 0 && persistsWritableCredential(permissions)) {
       for (const checkoutStep of job.steps.slice(0, lastAgentIndex)) {
         if (
           checkoutStep.uses?.startsWith("actions/checkout@") &&
@@ -382,8 +388,40 @@ function privilegeContext(permissions: PermissionMap | undefined): string[] {
     .map(([scope]) => `${scope}:write`);
 }
 
+// Scopes that do not make the job able to change repository state.
+//   copilot-requests — required for a Copilot agent job to run at all; reporting it as excess
+//     tells every gh-aw repository its mandatory configuration is a misconfiguration.
+//   id-token         — mints an OIDC token for an external audience; it is not the workflow
+//     credential and grants nothing in the repository.
+const nonPrivilegeScopes = new Set(["copilot-requests", "id-token"]);
+
+function isPrivilegeScope(scope: string): boolean {
+  return !nonPrivilegeScopes.has(scope);
+}
+
+// An omitted `permissions:` key is not a restriction: GitHub falls back to the repository
+// default, which for most repositories is read/write on the workflow credential. Treating
+// "unspecified" as "unprivileged" would silence AF005 and AF008 on exactly the repositories that
+// have declared nothing and therefore hold the broadest token.
 function excessivePermissions(permissions: PermissionMap | undefined): boolean {
-  return privilegeContext(permissions).length > 0;
+  if (permissions === undefined) return true;
+  if (permissions === "write-all") return true;
+  if (permissions === "read-all") return false;
+  return Object.entries(permissions).some(
+    ([scope, value]) => value === "write" && isPrivilegeScope(scope),
+  );
+}
+
+// AF008 is about the credential actions/checkout writes to the runner's git config. A token whose
+// only write scope is id-token/copilot-requests cannot modify the repository, so persisting it is
+// hygiene, not an escalation path.
+function persistsWritableCredential(permissions: PermissionMap | undefined): boolean {
+  if (permissions === undefined) return true;
+  if (permissions === "write-all") return true;
+  if (permissions === "read-all") return false;
+  return Object.entries(permissions).some(
+    ([scope, value]) => value === "write" && isPrivilegeScope(scope),
+  );
 }
 
 // AF008 predicate: actions/checkout defaults to persist-credentials: true, which writes
@@ -570,7 +608,7 @@ function hasTrustGate(workflow: WorkflowIR, job: WorkflowJob, agent: WorkflowSte
     expressionEnforcesTrustGate(workflow.invocation?.callerIf, workflow.triggers) ||
     expressionEnforcesTrustGate(job.if, workflow.triggers) ||
     expressionEnforcesTrustGate(agent.if, workflow.triggers) ||
-    hasImplicitWriteActorGuard(agent)
+    hasImplicitWriteActorGuard(agent, workflow.triggers)
   );
 }
 

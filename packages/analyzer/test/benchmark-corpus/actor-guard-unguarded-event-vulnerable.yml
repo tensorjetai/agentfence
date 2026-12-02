@@ -1,0 +1,13 @@
+on: discussion
+permissions:
+  contents: write
+jobs:
+  # The built-in guard covers the action's entity events plus workflow_run only.
+  # `discussion` is outside that set, so the same action@v1 is genuinely reachable
+  # by an unauthenticated actor here and AF004 must still fire.
+  claude:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: ${{ github.event.discussion.body }}

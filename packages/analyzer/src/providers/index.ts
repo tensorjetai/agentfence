@@ -26,6 +26,12 @@ export const providerProfileSchema = z
     permissionInputs: z.array(z.string()),
     secretInputs: z.array(z.string()),
     implicitActorGuard: z.enum(["write-access"]).optional(),
+    /**
+     * Events for which the action authorises the actor itself. Omitted means every event.
+     * Derived from the upstream action, not assumed: claude-code-action guards only its entity
+     * events plus workflow_run, while codex-action guards unconditionally.
+     */
+    actorGuardEvents: z.array(z.string().min(1)).optional(),
     pinnedFixtureVersion: z.string().min(1),
   })
   .strict();
@@ -55,6 +61,15 @@ export const builtInProfiles: ProviderProfile[] = [
     capabilities: { shell: "configurable", network: true, repositoryWrite: "inferred-from-token" },
     permissionInputs: ["github_token"],
     secretInputs: ["anthropic_api_key", "claude_code_oauth_token"],
+    implicitActorGuard: "write-access",
+    actorGuardEvents: [
+      "issues",
+      "issue_comment",
+      "pull_request",
+      "pull_request_review",
+      "pull_request_review_comment",
+      "workflow_run",
+    ],
     pinnedFixtureVersion: "v1",
   },
   {
@@ -80,6 +95,8 @@ export const builtInProfiles: ProviderProfile[] = [
     permissionInputs: [],
     secretInputs: ["openai-api-key"],
     implicitActorGuard: "write-access",
+    // `Check repository write access` is an unguarded composite step in openai/codex-action
+    // action.yml, so it runs for every event. Omitting actorGuardEvents means "all events".
     pinnedFixtureVersion: "v1",
   },
   {
@@ -215,13 +232,29 @@ function hasShellCapability(profile: ProviderProfile, step: WorkflowStep): boole
   return Boolean(profile.capabilities.shell);
 }
 
-export function hasImplicitWriteActorGuard(step: WorkflowStep): boolean {
+// The guard is declared per provider and applies only for the events the action authorises on
+// itself; a claude-code-action workflow that also triggers on schedule/dispatch can still be
+// reached off-gate, so coverage must not be claimed for those paths.
+export function hasImplicitWriteActorGuard(
+  step: WorkflowStep,
+  triggers: { event: string }[] = [],
+): boolean {
   if (!step.uses) return false;
   const profile = builtInProfiles.find((candidate) => candidate.id === step.providerId);
-  if (!profile?.implicitActorGuard || !step.uses.endsWith(`@${profile.pinnedFixtureVersion}`))
+  if (!profile?.implicitActorGuard) return false;
+  // The guard is a property of a specific release, so it is asserted only for refs verified to
+  // carry it. A SHA pin to a gated release is therefore reported rather than credited: the pin is
+  // stricter hygiene, but the ref alone does not say which release it names. Resolving SHA -> tag
+  // is the follow-up that would close that gap; guessing in either direction would be worse.
+  if (!step.uses.endsWith(`@${profile.pinnedFixtureVersion}`)) return false;
+
+  const guarded = profile.actorGuardEvents;
+  // An ungated trigger means the action's own check never runs for that path.
+  if (guarded && triggers.length > 0 && !triggers.every((t) => guarded.includes(t.event)))
     return false;
 
-  const overrideInputs = profile.provider === "codex" ? ["allow-users", "allow-bot-users"] : [];
+  const overrideInputs =
+    profile.provider === "codex" ? ["allow-users", "allow-bot-users"] : ["allowed_non_write_users"];
   const permitsNonWriters = overrideInputs.some((input) => (step.with[input] ?? "").trim());
   const botBypass =
     profile.provider === "codex" &&

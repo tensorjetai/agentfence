@@ -1,0 +1,15 @@
+on: issue_comment
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      # The persisted GITHUB_TOKEN is read-only for contents here, so leaving
+      # persist-credentials enabled is hygiene, not an escalation path.
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          allowed_non_write_users: "*"
+          prompt: ${{ github.event.comment.body }}

@@ -285,7 +285,20 @@ jobs:
     ).toBe(false);
   });
 
-  it("recognizes Codex's default human write-actor guard without trusting PR content", () => {
+  it("recognizes the built-in human write-actor guard without trusting PR content", () => {
+    // Verified against upstream, not assumed: claude-code-action guards its entity events plus
+    // workflow_run (src/entrypoints/run.ts throws when the actor lacks write access) and
+    // codex-action guards unconditionally (an unguarded composite step in its action.yml).
+    // claude-code-base-action has no such check, so it stays the unguarded control here.
+    const baseAction = scan(`on: issue_comment
+jobs:
+  x:
+    steps:
+      - uses: anthropics/claude-code-base-action@v1
+        with:
+          prompt: \${{ github.event.comment.body }}
+`);
+    expect(baseAction.findings.some((item) => item.ruleId === "AF004")).toBe(true);
     const claude = scan(`on: issue_comment
 jobs:
   x:
@@ -294,7 +307,7 @@ jobs:
         with:
           prompt: \${{ github.event.comment.body }}
 `);
-    expect(claude.findings.some((item) => item.ruleId === "AF004")).toBe(true);
+    expect(claude.findings.some((item) => item.ruleId === "AF004")).toBe(false);
     const codex = scan(`on: issue_comment
 jobs:
   x:
@@ -899,13 +912,16 @@ jobs:
   });
 
   it("rejects negated or OR-bypassed AF004 trust gates and detects pull_request_target PR merge refs", () => {
+    // run-gemini-cli carries no built-in actor guard, so these cases exercise gate parsing
+    // alone. On a provider that guards its own actor, AF004 is suppressed by that guard however
+    // badly the `if:` is written, which would hide a gate-parsing regression.
     const bypassedGate = scan(`on: issue_comment
 permissions: {}
 jobs:
   review:
     if: github.event.comment.author_association == 'OWNER' || true
     steps:
-      - uses: anthropics/claude-code-action@v1
+      - uses: google-github-actions/run-gemini-cli@v0
         with:
           prompt: hello
 `);
@@ -917,7 +933,7 @@ jobs:
   review:
     if: !(github.event.comment.author_association == 'OWNER')
     steps:
-      - uses: anthropics/claude-code-action@v1
+      - uses: google-github-actions/run-gemini-cli@v0
         with:
           prompt: hello
 `);
@@ -929,7 +945,7 @@ jobs:
   review:
     if: (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER') && !github.event.comment.user.bot
     steps:
-      - uses: anthropics/claude-code-action@v1
+      - uses: google-github-actions/run-gemini-cli@v0
         with:
           prompt: hello
 `);
@@ -1226,8 +1242,11 @@ jobs:
   });
 
   it("accepts AF008 in policy and ignores checkout after the final agent", () => {
+    // contents: write is what makes the persisted credential worth reporting; with an empty
+    // permission map the token cannot change the repository and AF008 stays silent by design.
     const workflow = `on: workflow_dispatch
-permissions: {}
+permissions:
+  contents: write
 jobs:
   review:
     runs-on: ubuntu-latest

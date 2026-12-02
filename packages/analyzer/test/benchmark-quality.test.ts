@@ -6,11 +6,11 @@ describe("synthetic analyzer quality benchmark", () => {
     const report = createBenchmarkReport();
 
     expect(report.provenance).toContain("not incident replay");
-    expect(report.fixtureCount).toBe(17);
+    expect(report.fixtureCount).toBe(23);
     expect(report.fixtureCoverage).toBe(1);
-    expect(report.completenessMatches).toBe(17);
+    expect(report.completenessMatches).toBe(23);
     expect(report.perRule.AF001).toMatchObject({
-      truePositive: 5,
+      truePositive: 9,
       falsePositive: 0,
       falseNegative: 0,
       precision: 1,
@@ -22,7 +22,7 @@ describe("synthetic analyzer quality benchmark", () => {
       precision: 1,
     });
     expect(report.perRule.AF004).toMatchObject({
-      truePositive: 7,
+      truePositive: 10,
       falsePositive: 0,
       falseNegative: 0,
       precision: 1,
@@ -37,11 +37,27 @@ describe("synthetic analyzer quality benchmark", () => {
       precision: 1,
     });
     expect(report.perRule.AF008).toMatchObject({
-      truePositive: 1,
+      truePositive: 2,
       falsePositive: 0,
       falseNegative: 0,
       precision: 1,
     });
+    expect(report.perRule.AF005).toMatchObject({
+      truePositive: 9,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+    });
+    expect(report.perRule.AF006).toMatchObject({
+      truePositive: 2,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+    });
+    // The 0.1.8 baselines pin four shapes that used to report and must not again: an action's
+    // own actor guard, a mandatory copilot-requests scope, an id-token-only credential, and an
+    // operator-supplied dispatch input. Two are baselines rather than empty hardenings because
+    // other rules legitimately still fire on them, and the exact set is what is pinned.
     expect(report.perRule.AF007).toMatchObject({
       truePositive: 1,
       falsePositive: 0,

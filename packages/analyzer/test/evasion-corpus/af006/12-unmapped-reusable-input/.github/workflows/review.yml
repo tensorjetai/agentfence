@@ -1,0 +1,8 @@
+name: review-entry
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    uses: ./.github/workflows/agent-review.yml
+    secrets: inherit

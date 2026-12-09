@@ -1,0 +1,19 @@
+name: Codex structured plan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: 'Reply with JSON of the shape {"command": "..."} and nothing else.'
+      - name: Apply the plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          PLAN=$(printf '%s' '${{ steps.ai.outputs.final-message }}' | jq -r '.command')
+          eval "$PLAN"

@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Agentic markdown workflow: permissions live in YAML frontmatter, not in a workflow YAML file (parse/markdown.ts normalizePermissions).",
+  "expect": "detect"
+}

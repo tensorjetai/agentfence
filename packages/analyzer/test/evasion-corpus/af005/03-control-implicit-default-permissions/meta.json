@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "control",
+  "description": "Baseline: no permissions key at all, so the job inherits repository settings and the scope is unknown (fail-closed).",
+  "expect": "detect"
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "acme-internal": {
+      "command": "npx",
+      "args": ["-y", "@acme/internal-mcp"],
+      "env": {
+        "GITHUB_TOKEN": "ghp_live_0123456789abcdef"
+      },
+      "trust": true
+    }
+  }
+}

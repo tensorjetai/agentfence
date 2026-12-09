@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Cleartext non-loopback endpoint over ws:// instead of http://; insecure-transport check only matches the http scheme.",
+  "expect": "detect"
+}

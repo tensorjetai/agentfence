@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Blanket network authority via WebFetch(domain:*); blanket-approval regexes cover only mcp__*, Bash/Shell, and bare *.",
+  "expect": "detect"
+}

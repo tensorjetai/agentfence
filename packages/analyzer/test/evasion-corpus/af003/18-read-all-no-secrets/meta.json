@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "boundary",
+  "description": "Documented negative: pull_request_target fork checkout with permissions: read-all and no secret anywhere in the job — no write scope and no secret, so the rule's privilege half is not met.",
+  "expect": "silent"
+}

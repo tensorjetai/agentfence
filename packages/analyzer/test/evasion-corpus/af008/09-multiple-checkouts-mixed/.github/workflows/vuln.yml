@@ -1,0 +1,16 @@
+on: push
+permissions:
+  contents: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: hardened
+      - uses: actions/checkout@v4
+        path: working
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: review the working checkout

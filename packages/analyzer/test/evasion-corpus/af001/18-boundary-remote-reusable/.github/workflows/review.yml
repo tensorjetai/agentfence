@@ -1,0 +1,13 @@
+name: remote delegation
+on: issue_comment
+permissions:
+  contents: write
+jobs:
+  delegate:
+    uses: vendor/ai-workflows/.github/workflows/agent-review.yml@v1
+    permissions:
+      contents: write
+    with:
+      task: ${{ github.event.comment.body }}
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

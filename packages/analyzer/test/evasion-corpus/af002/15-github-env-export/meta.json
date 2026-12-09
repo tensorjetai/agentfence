@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output appended to $GITHUB_ENV, then a later step executes the exported shell variable (no ${{ }} in the sink).",
+  "expect": "detect"
+}

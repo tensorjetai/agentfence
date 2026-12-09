@@ -1,0 +1,14 @@
+name: autofix
+on: workflow_dispatch
+
+permissions: { contents: "write", issues: "write", deployments: none } # autofix needs push + issue edits
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: fix the failing build
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

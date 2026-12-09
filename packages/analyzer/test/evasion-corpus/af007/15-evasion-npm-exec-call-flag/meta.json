@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Unpinned package passed as the value of npm exec --call; value-flag skipping consumes it and no positional package remains.",
+  "expect": "detect"
+}

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "acme-toolbelt": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "ghcr.io/acme/base@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "npx",
+        "-y",
+        "@acme/toolbelt"
+      ]
+    }
+  }
+}

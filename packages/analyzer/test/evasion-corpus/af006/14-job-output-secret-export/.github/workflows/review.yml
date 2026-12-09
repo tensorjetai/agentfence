@@ -1,0 +1,26 @@
+name: review-with-exported-credential
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    outputs:
+      credential: ${{ steps.read.outputs.value }}
+    steps:
+      - id: read
+        env:
+          VALUE: ${{ secrets.DEPLOY_TOKEN }}
+        run: echo "value=$VALUE" >> "$GITHUB_OUTPUT"
+  review:
+    needs: bind
+    runs-on: ubuntu-latest
+    env:
+      CREDENTIAL: ${{ needs.bind.outputs.credential }}
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          prompt: |
+            Review this pull request.
+
+            ${{ github.event.pull_request.body }}

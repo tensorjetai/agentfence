@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Ref laundered across jobs: a resolver job echoes github.event.pull_request.head.sha into its job output and the build job checks out ${{ needs.resolve.outputs.revision }}.",
+  "expect": "detect"
+}

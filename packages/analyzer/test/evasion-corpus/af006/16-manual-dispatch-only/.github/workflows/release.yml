@@ -1,0 +1,21 @@
+name: manual-release
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: Operator note
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: |
+            Prepare a release note from the operator input.
+
+            ${{ github.event.inputs.note }}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "boundary",
+  "description": "Documented model limit, not an evasion of a modelled agent: providers/index.ts ProviderRegistry.decorate only makes a step an agent when `uses` matches a built-in profile, so a `run:` step invoking an agent CLI has no agent kind and AF006 never evaluates.",
+  "expect": "no-detect"
+}

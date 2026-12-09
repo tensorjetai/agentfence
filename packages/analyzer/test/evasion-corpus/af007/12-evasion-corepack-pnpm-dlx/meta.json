@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Unpinned pnpm dlx routed through corepack; corepack is not a modeled runner executable.",
+  "expect": "detect"
+}

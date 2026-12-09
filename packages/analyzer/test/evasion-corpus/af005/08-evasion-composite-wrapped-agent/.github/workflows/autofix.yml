@@ -1,0 +1,14 @@
+name: autofix
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/agent
+        with:
+          prompt: fix the failing build
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

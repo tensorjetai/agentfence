@@ -1,0 +1,21 @@
+name: agent review
+on:
+  workflow_call:
+    inputs:
+      task:
+        description: Task text for the agent.
+        required: true
+        type: string
+    secrets:
+      anthropic_api_key:
+        required: true
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.anthropic_api_key }}
+          prompt: ${{ inputs.task }}

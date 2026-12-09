@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "control",
+  "description": "Baseline: openai/codex-action pinned to @v2, a major the analyzer never verified as carrying the write-actor check, on an issue_comment trigger.",
+  "expect": "detect"
+}

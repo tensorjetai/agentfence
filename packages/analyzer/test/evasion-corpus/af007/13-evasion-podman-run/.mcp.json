@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "acme-container": {
+      "command": "podman",
+      "args": ["run", "--rm", "-i", "docker.io/acme/mcp-server:latest"]
+    }
+  }
+}

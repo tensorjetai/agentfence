@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent lives inside a local composite action; its output is re-exported as a composite output and run by the caller.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Agent job lives in a reusable workflow; the caller job grants contents:write, which must survive permission intersection into the callee.",
+  "expect": "detect"
+}

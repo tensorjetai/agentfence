@@ -20,6 +20,43 @@ const MAX_SOURCE_LENGTH = 1_000_000;
 const MAX_DEPTH = 64;
 const MAX_NODES = 10_000;
 const VERSION = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const MAX_LAUNCHER_DEPTH = 8;
+// Launchers that only pass their arguments through to another command. Docker-compatible
+// container runtimes share one branch because their `run` semantics are identical.
+// Windows ships the .exe-suffixed names, so both spellings must unwrap.
+const SHELL_EXECUTABLES = new Set([
+  "sh",
+  "bash",
+  "zsh",
+  "dash",
+  "ash",
+  "ksh",
+  "sh.exe",
+  "bash.exe",
+]);
+const LAUNCHER_EXECUTABLES = new Set(["nohup", "time", "sudo", "doas"]);
+const CONTAINER_EXECUTABLES = new Set(["docker", "podman"]);
+const POWERSHELL_EXECUTABLES = new Set([
+  "powershell",
+  "powershell.exe",
+  "pwsh",
+  "pwsh.exe",
+  "powershell_ise",
+  "powershell_ise.exe",
+]);
+// PowerShell accepts these abbreviations of -EncodedCommand; the value is UTF-16LE base64.
+const ENCODED_COMMAND_SWITCH = /^-(?:encodedcommand|enc|ec)$/i;
+const BASE64_ONLY = /^[A-Za-z0-9+/]+={0,2}$/;
+const PRINTABLE_COMMAND_TEXT = /^[\t\r\n\x20-\x7E]+$/;
+
+// Launchers we could not fully follow. These degrade the scan to "partial" instead of
+// reporting a silently complete, clean result.
+export interface McpLauncherDiagnostic {
+  code: string;
+  message: string;
+}
+
+type LauncherDiagnostics = McpLauncherDiagnostic[];
 
 export function analyzeMcpConfiguration(path: string, source: string): McpConfigurationAnalysis {
   const diagnostics: Diagnostic[] = [];
@@ -114,7 +151,15 @@ export function analyzeMcpConfiguration(path: string, source: string): McpConfig
     const args = Array.isArray(raw.args)
       ? raw.args.filter((arg): arg is string => typeof arg === "string")
       : [];
-    const packageSpecs = packageFromInvocation(command, args);
+    const launcherDiagnostics: LauncherDiagnostics = [];
+    const packageSpecs = packageFromInvocation(command, args, 0, launcherDiagnostics);
+    for (const launcher of launcherDiagnostics) {
+      diagnostics.push({
+        code: launcher.code,
+        message: launcher.message,
+        range: rangeFromOffsets(path, source, serverRange?.start ?? 0, serverRange?.end ?? 0),
+      });
+    }
     for (const packageSpec of packageSpecs.filter((spec) => !isVersionPinned(spec))) {
       const displaySpec = packageSpec.startsWith("docker:")
         ? packageSpec.slice("docker:".length)
@@ -150,12 +195,14 @@ export function analyzeMcpConfiguration(path: string, source: string): McpConfig
         severity: "high",
         target: `server:${name}:insecure-url`,
         range: rangeFromOffsets(path, source, start, start + remoteUrl.length),
-        message: "Remote MCP server uses unencrypted HTTP transport outside loopback addresses.",
-        remediation: "Switch the remote MCP endpoint to HTTPS with explicit authentication.",
+        message:
+          "Remote MCP server uses unencrypted HTTP or WebSocket transport outside loopback addresses.",
+        remediation: "Switch the remote MCP endpoint to HTTPS/WSS with explicit authentication.",
       });
     }
     for (const credField of findHardcodedCredentialFields(raw)) {
-      const start = findPropertyOffset(serverSource, credField) + (serverRange?.start ?? 0);
+      const offsetKey = credField.split(".").at(-1) ?? credField;
+      const start = findPropertyOffset(serverSource, offsetKey) + (serverRange?.start ?? 0);
       issues.push({
         code: "MCP_HARDCODED_SECRET",
         severity: "high",
@@ -207,9 +254,7 @@ export function analyzeMcpConfiguration(path: string, source: string): McpConfig
   const permissions = isRecord(root.permissions) ? root.permissions : {};
   const allow = Array.isArray(permissions.allow) ? permissions.allow : [];
   const wildcardToolRule = allow.find(
-    (value): value is string =>
-      typeof value === "string" &&
-      (/^(?:mcp__[^\s]*|\*)$/.test(value) || /^(?:Bash|Shell)(?:\(\*\))?$/.test(value)),
+    (value): value is string => typeof value === "string" && isBlanketToolRule(value),
   );
   const bypass = permissions.defaultMode === "bypassPermissions";
   if (wildcardToolRule || bypass) {
@@ -228,31 +273,74 @@ export function analyzeMcpConfiguration(path: string, source: string): McpConfig
   return { issues, diagnostics };
 }
 
-function packageFromInvocation(command: string, args: string[], depth = 0): string[] {
-  if (depth > 8) return [];
-  const executable = command.split(/[\\/]/).at(-1)?.toLowerCase();
+function packageFromInvocation(
+  command: string,
+  args: string[],
+  depth = 0,
+  diagnostics: LauncherDiagnostics = [],
+): string[] {
+  if (depth > MAX_LAUNCHER_DEPTH) {
+    diagnostics.push({
+      code: "MCP_LAUNCHER_DEPTH_LIMIT",
+      message:
+        "MCP server launcher nesting exceeds the analyzer unwrap depth; analysis of this launcher chain is partial.",
+    });
+    return [];
+  }
+  const executable = command.split(/[\\/]/).at(-1)?.toLowerCase() ?? "";
   if (executable === "env") {
     const unwrapped = unwrapEnvInvocation(args);
-    return unwrapped ? packageFromInvocation(unwrapped.command, unwrapped.args, depth + 1) : [];
+    return unwrapped
+      ? packageFromInvocation(unwrapped.command, unwrapped.args, depth + 1, diagnostics)
+      : [];
   }
-  if (
-    executable === "sh" ||
-    executable === "bash" ||
-    executable === "zsh" ||
-    executable === "dash" ||
-    executable === "ash" ||
-    executable === "ksh"
-  ) {
+  if (SHELL_EXECUTABLES.has(executable)) {
     const script = extractShellCommandScript(args);
     if (!script) return [];
-    const packages: string[] = [];
-    for (const segment of splitShellCommands(script)) {
-      const tokens = stripShellCommandPrefixes(segment);
-      if (tokens.length > 0) {
-        packages.push(...packageFromInvocation(tokens[0]!, tokens.slice(1), depth + 1));
+    return shellScriptPackages(script, depth, diagnostics);
+  }
+  // Windows shells take the command after a /c-style switch; PowerShell after -Command/-c.
+  // The remainder is a command line, so it is tokenized and re-analyzed like a shell script.
+  if (executable === "cmd" || executable === "cmd.exe") {
+    const script = extractSwitchCommandScript(args, /^\/:?[ck]$/i);
+    return script ? shellScriptPackages(script, depth, diagnostics) : [];
+  }
+  if (POWERSHELL_EXECUTABLES.has(executable)) {
+    // -EncodedCommand carries a UTF-16LE base64 command line; decode it so the launcher
+    // chain stays visible instead of silently dropping the encoded command.
+    const encodedPayload = encodedCommandArgument(args);
+    if (encodedPayload !== undefined) {
+      const decoded = decodePowerShellEncodedCommand(encodedPayload);
+      if (decoded === undefined) {
+        diagnostics.push({
+          code: "MCP_ENCODED_COMMAND",
+          message:
+            "MCP server launches PowerShell with an -EncodedCommand payload the analyzer cannot decode; analysis of the encoded command is partial.",
+        });
+        return [];
       }
+      return shellScriptPackages(decoded, depth, diagnostics);
     }
-    return packages;
+    const script = extractSwitchCommandScript(args, /^-(?:c|command)$/i);
+    return script ? shellScriptPackages(script, depth, diagnostics) : [];
+  }
+  if (LAUNCHER_EXECUTABLES.has(executable)) {
+    const unwrapped = unwrapLauncherArgs(args);
+    return unwrapped
+      ? packageFromInvocation(unwrapped.command, unwrapped.args, depth + 1, diagnostics)
+      : [];
+  }
+  // Version-manager front-ends forward to the underlying runner: corepack <pm> <args>,
+  // volta run <tool> <args>. Map them onto the runner they invoke.
+  if (executable === "corepack") {
+    const unwrapped = unwrapLauncherArgs(args);
+    if (!unwrapped) return [];
+    const manager = unwrapped.command.split(/[\\/]/).at(-1)?.toLowerCase();
+    if (!manager || !["pnpm", "yarn", "yarnpkg", "npm", "npx", "bun"].includes(manager)) return [];
+    return packageFromInvocation(manager, unwrapped.args, depth + 1, diagnostics);
+  }
+  if (executable === "volta" && args[0]?.toLowerCase() === "run") {
+    return packageFromInvocation(args[1] ?? "", args.slice(2), depth + 1, diagnostics);
   }
   if (executable === "npx" || executable === "npx.cmd" || executable === "bunx") {
     const separator = args.indexOf("--");
@@ -299,15 +387,21 @@ function packageFromInvocation(command: string, args: string[], depth = 0): stri
       separator >= 0 ? remaining.slice(0, separator) : remaining,
     );
     if (explicitPackages.length > 0) return explicitPackages;
+    // --call/-c/--shell values are themselves command lines; re-analyze them instead of
+    // consuming them as opaque flag values. Only flags before the `--` separator apply.
+    const callPackages = commandFlagPackages(
+      separator >= 0 ? remaining.slice(0, separator) : remaining,
+      ["-c", "--call", "--shell"],
+      depth,
+      diagnostics,
+    );
+    if (callPackages) return callPackages;
     const candidate =
       separator >= 0
         ? remaining.slice(separator + 1)[0]
         : findPositionalWithValueFlags(remaining, [
             "-p",
             "--package",
-            "-c",
-            "--call",
-            "--shell",
             "--userconfig",
             "--cache",
             "--registry",
@@ -356,8 +450,9 @@ function packageFromInvocation(command: string, args: string[], depth = 0): stri
     const candidate = findPositionalWithValueFlags(args.slice(1), ["--spec", "--python"]);
     return candidate ? [candidate] : [];
   }
-  if (executable === "docker" && args[0] === "run") {
-    const image = findPositionalWithValueFlags(args.slice(1), [
+  if (CONTAINER_EXECUTABLES.has(executable) && args[0] === "run") {
+    const runArgs = args.slice(1);
+    const imageIndex = findFirstPositionalIndex(runArgs, [
       "-e",
       "--env",
       "--env-file",
@@ -384,9 +479,128 @@ function packageFromInvocation(command: string, args: string[], depth = 0): stri
       "--security-opt",
       "--restart",
     ]);
-    return image ? [`docker:${image}`] : [];
+    if (imageIndex < 0) return [];
+    const packages = [`docker:${runArgs[imageIndex]}`];
+    // Everything after the image positional is the container command; a pinned image
+    // must not certify floating packages executed at container start.
+    const containerCommand = runArgs.slice(imageIndex + 1);
+    if (containerCommand.length > 0) {
+      packages.push(
+        ...packageFromInvocation(
+          containerCommand[0]!,
+          containerCommand.slice(1),
+          depth + 1,
+          diagnostics,
+        ),
+      );
+    }
+    return packages;
   }
   return [];
+}
+
+function shellScriptPackages(
+  script: string,
+  depth: number,
+  diagnostics: LauncherDiagnostics,
+): string[] {
+  const packages: string[] = [];
+  for (const segment of splitShellCommands(script)) {
+    const tokens = stripShellCommandPrefixes(segment);
+    if (tokens.length > 0) {
+      packages.push(...packageFromInvocation(tokens[0]!, tokens.slice(1), depth + 1, diagnostics));
+    }
+  }
+  return packages;
+}
+
+// Returns the -EncodedCommand payload when the argument list carries one. PowerShell accepts
+// the switch as a standalone token or attached with `=`/`:`, and the -enc/-ec abbreviations.
+function encodedCommandArgument(args: string[]): string | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (ENCODED_COMMAND_SWITCH.test(arg)) return args[index + 1] ?? "";
+    const attached = /^-(?:encodedcommand|enc|ec)[:=](.*)$/i.exec(arg);
+    if (attached) return attached[1] ?? "";
+  }
+  return undefined;
+}
+
+// -EncodedCommand payloads are base64 of a UTF-16LE command line (the .NET `Unicode`
+// encoding, optionally with a byte-order mark). The printable-text and byte round-trip
+// checks reject anything that is not exactly that, so ordinary flags and file paths are
+// never mistaken for an encoded command line.
+function decodePowerShellEncodedCommand(value: string): string | undefined {
+  if (!BASE64_ONLY.test(value)) return undefined;
+  const bytes = Buffer.from(value, "base64");
+  const payload =
+    bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe ? bytes.subarray(2) : bytes;
+  if (payload.length === 0 || payload.length % 2 !== 0) return undefined;
+  const decoded = payload.toString("utf16le");
+  if (!PRINTABLE_COMMAND_TEXT.test(decoded)) return undefined;
+  return Buffer.from(decoded, "utf16le").equals(payload) ? decoded : undefined;
+}
+
+// Values of command-carrying flags (--call, -c, --shell) are command lines, not opaque
+// flag values; analyze them with the shell tokenizer instead of skipping them.
+function commandFlagPackages(
+  args: string[],
+  flags: string[],
+  depth: number,
+  diagnostics: LauncherDiagnostics,
+): string[] | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    let command: string | undefined;
+    if (flags.includes(arg) && args[index + 1] !== undefined) {
+      command = args[index + 1];
+    } else {
+      const equalsFlag = flags.find((flag) => arg.startsWith(`${flag}=`));
+      if (equalsFlag) command = arg.slice(equalsFlag.length + 1);
+    }
+    if (command === undefined || command.trim() === "") continue;
+    return shellScriptPackages(command, depth, diagnostics);
+  }
+  return undefined;
+}
+
+function extractSwitchCommandScript(args: string[], commandSwitch: RegExp): string | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (commandSwitch.test(arg)) {
+      const rest = args.slice(index + 1);
+      return rest.length > 0 ? rest.join(" ") : undefined;
+    }
+    if (arg.startsWith("-") || arg.startsWith("/")) continue;
+    break;
+  }
+  return undefined;
+}
+
+function unwrapLauncherArgs(args: string[]): { command: string; args: string[] } | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (arg === "--") {
+      return args[index + 1]
+        ? { command: args[index + 1]!, args: args.slice(index + 2) }
+        : undefined;
+    }
+    // sudo/doas take the target user or group as a flag value; skip it so the real
+    // command is not mistaken for the flag value.
+    if (
+      (arg === "-u" || arg === "--user" || arg === "-g" || arg === "--group") &&
+      args[index + 1] !== undefined
+    ) {
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("-") || arg === "-") continue;
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(arg)) {
+      continue;
+    }
+    return { command: arg, args: args.slice(index + 1) };
+  }
+  return undefined;
 }
 
 function findFirstPositionalIndex(args: string[], valueFlags: string[]): number {
@@ -539,8 +753,9 @@ function stripShellCommandPrefixes(tokens: string[]): string[] {
 }
 
 function isInsecureRemoteMcpUrl(url: string): boolean {
-  if (!/^http:\/\//i.test(url)) return false;
-  return !/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(url);
+  // Cleartext transport covers http:// and ws://; wss:// and https:// stay encrypted.
+  if (!/^(?:http|ws):\/\//i.test(url)) return false;
+  return !/^(?:http|ws):\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(url);
 }
 
 const TOKEN_VALUE_PATTERN =
@@ -548,7 +763,12 @@ const TOKEN_VALUE_PATTERN =
 const SECRET_KEY_PATTERN = /(?:TOKEN|SECRET|API[-_]?KEY|PASSWORD|AUTHORIZATION)/i;
 
 function isPlaceholder(value: string): boolean {
-  return /^(?:Bearer\s+)?\$\{[^}]+\}$/i.test(value.trim());
+  const trimmed = value.trim();
+  // ${VAR} and Bearer ${VAR} placeholders, plus GitHub Actions expressions such as
+  // ${{ secrets.X }} — a managed credential reference, not an embedded static token.
+  return (
+    /^(?:Bearer\s+)?\$\{[^}]+\}$/i.test(trimmed) || /^(?:Bearer\s+)?\$\{\{[^}]*\}\}$/i.test(trimmed)
+  );
 }
 
 function findHardcodedCredentialFields(raw: Record<string, unknown>): string[] {
@@ -574,6 +794,26 @@ function findHardcodedCredentialFields(raw: Record<string, unknown>): string[] {
     flagged.push("serverUrl");
   }
   if (hasCredentialInArgs(raw.args)) flagged.push("args");
+  // Vendor-specific or passthrough fields (options, formData, configuration blocks, …) are
+  // credential-scanned one level deep, gated on the token shape to keep false positives low.
+  const handled = new Set(["command", "args", "env", "headers", "url", "serverUrl"]);
+  for (const [key, value] of Object.entries(raw)) {
+    if (handled.has(key)) continue;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (trimmed && !isPlaceholder(trimmed) && TOKEN_VALUE_PATTERN.test(trimmed)) {
+        flagged.push(key);
+      }
+    } else if (isRecord(value)) {
+      for (const [nestedKey, nestedValue] of Object.entries(value)) {
+        if (typeof nestedValue !== "string") continue;
+        const trimmed = nestedValue.trim();
+        if (trimmed && !isPlaceholder(trimmed) && TOKEN_VALUE_PATTERN.test(trimmed)) {
+          flagged.push(`${key}.${nestedKey}`);
+        }
+      }
+    }
+  }
   return flagged;
 }
 
@@ -680,6 +920,25 @@ function isVersionPinned(spec: string): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// A permission allow rule grants blanket authority when it wildcard-approves an entire tool
+// class: the bare wildcard, any wildcard (or bare prefix) MCP rule, the bare shell tools,
+// fully wildcarded tool arguments (Bash(*), Edit(*), NotebookEdit(*)), or a network tool
+// approved for every domain (WebFetch(domain:*)). Narrow rules such as mcp__github_search,
+// Bash(git diff:*), or WebFetch(domain:docs.acme.dev) are specific and stay unflagged.
+function isBlanketToolRule(rule: string): boolean {
+  const trimmed = rule.trim();
+  if (trimmed === "*") return true;
+  if (trimmed.startsWith("mcp__")) return trimmed === "mcp__" || trimmed.includes("*");
+  if (trimmed === "Bash" || trimmed === "Shell") return true;
+  if (
+    /^[A-Za-z][A-Za-z0-9_]*\(\*\)$/.test(trimmed) ||
+    /^[A-Za-z][A-Za-z0-9_]*\(domain:\*\)$/.test(trimmed)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function findStringOffset(source: string, value: string): number {

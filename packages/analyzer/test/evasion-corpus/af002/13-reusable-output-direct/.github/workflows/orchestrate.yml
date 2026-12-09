@@ -1,0 +1,14 @@
+name: Reusable plan output
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    uses: ./.github/workflows/agent-plan.yml
+  execute:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the plan
+        run: ${{ needs.plan.outputs.command }}

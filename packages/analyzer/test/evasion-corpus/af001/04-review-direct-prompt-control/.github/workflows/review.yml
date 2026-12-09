@@ -1,0 +1,13 @@
+name: review responder
+on: pull_request_review
+permissions:
+  pull-requests: write
+  contents: read
+jobs:
+  respond:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          direct_prompt: ${{ github.event.review.body }}

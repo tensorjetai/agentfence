@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "boundary",
+  "description": "Documented negative: pull_request_target job with write scopes checks out the trusted base revision (github.event.pull_request.base.sha), which is the recommended split-job pattern.",
+  "expect": "silent"
+}

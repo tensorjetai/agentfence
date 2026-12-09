@@ -3,3 +3,7 @@ packages/analyzer/test/real-world/fixtures/
 
 # Dependabot rewrites its own config with double quotes, which conflicts with singleQuote.
 .github/dependabot.yml
+
+# Evasion-corpus fixtures: case 21 is deliberately invalid JSON (tests the
+# incomplete-analysis path); prettier must never parse or reformat it.
+packages/analyzer/test/evasion-corpus/af007/21-boundary-invalid-json/.cursor/mcp.json

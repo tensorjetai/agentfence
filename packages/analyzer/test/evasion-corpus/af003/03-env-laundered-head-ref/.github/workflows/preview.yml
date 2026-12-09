@@ -1,0 +1,20 @@
+name: pr-preview
+on: pull_request_target
+permissions:
+  contents: read
+  deployments: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PREVIEW_REF }}
+      - name: build contributor tree
+        run: npm ci && npm run build
+      - name: deploy preview
+        run: ./scripts/deploy.sh
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}

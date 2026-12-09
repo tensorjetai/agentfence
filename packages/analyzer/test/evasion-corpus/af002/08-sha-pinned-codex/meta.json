@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent action pinned by commit SHA instead of a tag; output still reaches run:.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Unpinned npx hidden behind /bin/bash -lc with an exec prefix; probes shell-script unwrapping depth.",
+  "expect": "detect"
+}

@@ -1,0 +1,16 @@
+name: agent triage
+description: Runs Claude on a caller-supplied task.
+inputs:
+  task:
+    description: Task text for the agent.
+    required: true
+  anthropic-api-key:
+    description: Anthropic credential.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: anthropics/claude-code-action@v1
+      with:
+        anthropic_api_key: ${{ inputs.anthropic-api-key }}
+        prompt: ${{ inputs.task }}

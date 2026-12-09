@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "boundary",
+  "description": "Read-only allowed_tools with read scopes and no secret in the job: documented tool-config suppression. Expected: no finding.",
+  "expect": "no-detect"
+}

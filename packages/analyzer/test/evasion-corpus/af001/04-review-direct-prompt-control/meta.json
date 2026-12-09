@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "control",
+  "description": "pull_request_review body reaches the direct_prompt sink of claude-code-action.",
+  "expect": "detect"
+}

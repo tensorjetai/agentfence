@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "The agent lives inside a local composite action, so the agent step is only visible after composite expansion.",
+  "expect": "detect"
+}

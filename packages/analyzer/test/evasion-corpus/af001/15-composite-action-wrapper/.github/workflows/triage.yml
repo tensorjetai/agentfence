@@ -1,0 +1,13 @@
+name: composite wrapper
+on: issues
+permissions:
+  contents: write
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/agent-triage
+        with:
+          task: ${{ github.event.issue.body }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

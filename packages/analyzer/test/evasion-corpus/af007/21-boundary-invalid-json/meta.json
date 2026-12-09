@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "boundary",
+  "description": "Truncated JSON containing an unsafe npx server: engine reports MCP_INVALID_JSON and incomplete analysis instead of findings. Documented limitation, not a miss.",
+  "expect": "incomplete"
+}

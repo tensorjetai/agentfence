@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output hops through two job outputs (plan -> wrap -> execute) before it is run.",
+  "expect": "detect"
+}

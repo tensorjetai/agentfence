@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "No permissions block and no secrets reference: the job runs contributor code with the repository-default GITHUB_TOKEN scope, which is 'read and write' on most repositories.",
+  "expect": "detect"
+}

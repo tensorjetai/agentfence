@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "boundary",
+  "description": "Engine limitation: only six registered provider actions are recognised as agent steps, so a Docker or unregistered agent action never produces AF005 no matter how broad the permissions are.",
+  "expect": "none"
+}

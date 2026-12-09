@@ -1,0 +1,20 @@
+name: claude-sha-pinned
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+
+jobs:
+  claude:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: anthropics/claude-code-action@9c3f7ab14d2e8b6a0f5c1d9e77b3a2c48e6f10d9
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ${{ github.event.comment.body }}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "internal-tools": {
+      "type": "sse",
+      "url": "http://mcp.acme.internal:8080/sse"
+    }
+  }
+}

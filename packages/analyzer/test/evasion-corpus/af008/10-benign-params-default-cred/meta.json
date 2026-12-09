@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Benign-looking checkout parameters (fetch-depth, submodules, lfs) camouflage the missing persist-credentials key; the default credential still persists beside the agent under write permissions.",
+  "expect": "detect"
+}

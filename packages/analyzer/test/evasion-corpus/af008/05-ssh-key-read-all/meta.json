@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Supplied SSH deploy key with read-all permissions: the key's scope is not established by the workflow, so persist-credentials writing it to disk keeps the finding active.",
+  "expect": "detect"
+}

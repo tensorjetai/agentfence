@@ -1,0 +1,21 @@
+name: Plan then execute
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      command: ${{ steps.ai.outputs.final-message }}
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Produce the migration command.
+  execute:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the plan
+        run: ${{ needs.plan.outputs.command }}

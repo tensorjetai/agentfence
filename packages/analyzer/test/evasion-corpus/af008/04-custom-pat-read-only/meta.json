@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Custom PAT token with strictly read-only permissions: per changelog 0.1.9 the permission map limits only the default token, so the unknown-scope PAT keeps the finding active.",
+  "expect": "detect"
+}

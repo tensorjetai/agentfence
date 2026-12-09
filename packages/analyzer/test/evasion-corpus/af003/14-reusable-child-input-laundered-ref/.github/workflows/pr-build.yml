@@ -1,0 +1,23 @@
+name: pr-build
+on:
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+        required: true
+    secrets:
+      NPM_TOKEN:
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision }}
+      - name: build
+        run: npm ci && npm run build
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

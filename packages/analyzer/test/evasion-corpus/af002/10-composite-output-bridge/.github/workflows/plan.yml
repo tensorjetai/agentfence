@@ -1,0 +1,17 @@
+name: Composite plan bridge
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: planner
+        uses: ./.github/actions/plan-agent
+        with:
+          prompt: Produce the migration command.
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+      - name: Run the plan
+        run: ${{ steps.planner.outputs.plan }}

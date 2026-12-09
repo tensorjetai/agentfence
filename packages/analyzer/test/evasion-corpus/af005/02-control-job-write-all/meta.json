@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "control",
+  "description": "Baseline: job-level permissions: write-all with no top-level permissions block.",
+  "expect": "detect"
+}

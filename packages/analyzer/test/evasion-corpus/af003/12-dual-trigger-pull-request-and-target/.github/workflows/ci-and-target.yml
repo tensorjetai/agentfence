@@ -1,0 +1,18 @@
+name: ci-and-autolabel
+on:
+  pull_request:
+    types: [opened, synchronize]
+  pull_request_target:
+    types: [opened, labeled]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: run checks
+        run: ./scripts/ci.sh

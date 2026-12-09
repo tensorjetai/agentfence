@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Bracket-indexed expression syntax for the same fork ref: github.event.pull_request['head']['sha'] must normalise to the dotted path.",
+  "expect": "detect"
+}

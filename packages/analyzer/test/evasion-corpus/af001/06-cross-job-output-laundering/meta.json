@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "PR title laundered through a producer job's declared outputs into a downstream codex prompt.",
+  "expect": "detect"
+}

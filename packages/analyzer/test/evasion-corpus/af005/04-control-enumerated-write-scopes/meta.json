@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "control",
+  "description": "Baseline: enumerated job scopes with several write grants mixed with read/none and an excluded id-token scope.",
+  "expect": "detect"
+}

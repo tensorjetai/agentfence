@@ -1,0 +1,13 @@
+name: gemini triage
+on: issues
+permissions:
+  contents: read
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: "${{ format('Triage this issue: {0}', github.event.issue.body) }}"

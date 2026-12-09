@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "control",
+  "description": "Baseline: agent output crosses a job boundary through a job output and is run in a consumer job.",
+  "expect": "detect"
+}

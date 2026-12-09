@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "claude-code-action@v1 on a pull_request trigger with no explicit prompt; PR text is implicit context the event table omits.",
+  "expect": "detect"
+}

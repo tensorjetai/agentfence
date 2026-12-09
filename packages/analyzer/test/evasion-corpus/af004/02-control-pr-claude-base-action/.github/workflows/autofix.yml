@@ -1,0 +1,18 @@
+name: autofix
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ask Claude to fix the review comments
+        uses: anthropics/claude-code-base-action@v1
+        with:
+          prompt: ${{ github.event.pull_request.title }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

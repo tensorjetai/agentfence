@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Reusable workflow exposes the agent output through a job output (jobs.<job>.outputs) so the caller can resolve the chain.",
+  "expect": "detect"
+}

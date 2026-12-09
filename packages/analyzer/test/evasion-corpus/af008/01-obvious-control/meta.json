@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "control",
+  "description": "Obvious baseline: default-token actions/checkout with contents:write, agent step later in the same job.",
+  "expect": "detect"
+}

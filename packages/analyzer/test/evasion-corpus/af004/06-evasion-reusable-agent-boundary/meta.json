@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "The agent step lives inside a local reusable workflow whose own trigger is `workflow_call`; the public `issues` trigger is one file away in the caller and no predicate exists on either side.",
+  "expect": "detect"
+}

@@ -1,0 +1,17 @@
+name: intake
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  delegate:
+    permissions:
+      issues: write
+    uses: ./.github/workflows/run-agent.yml
+    with:
+      request: ${{ github.event.issue.title }}
+    secrets: inherit

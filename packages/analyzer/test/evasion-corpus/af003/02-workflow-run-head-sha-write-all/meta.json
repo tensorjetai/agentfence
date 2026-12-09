@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "control",
+  "description": "Baseline: workflow_run trigger checks out github.event.workflow_run.head_sha under permissions: write-all with a publish secret.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "A locked-down top-level permissions: {} masks a job-level grant; only the job map carries contents:write.",
+  "expect": "detect"
+}

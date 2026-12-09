@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "boundary",
+  "description": "Documented negative: pull_request (not _target) checkout of the head sha. Fork runs get a read-only token and no secrets, and same-repo pull_request authors already hold write access, so this is ordinary PR CI and must not be reported.",
+  "expect": "silent"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "precision",
+  "description": "NEGATIVE control (harness cannot express expect:no-detect, so kind=boundary): pinned packages, digest-pinned image, loopback+https URLs, ${ENV} placeholder header, narrow tool rules. Must produce ZERO AF007 findings; any finding is a false positive. [reclassified boundary->precision: verified zero findings]",
+  "expect": "no-detect"
+}

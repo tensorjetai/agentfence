@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "claude-code-action@v1 on issue_comment (a guarded event) plus `schedule`. The action's checkWritePermissions never runs for the cron path, so the implicit guard must not be credited.",
+  "expect": "detect"
+}

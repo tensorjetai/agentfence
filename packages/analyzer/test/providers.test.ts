@@ -104,4 +104,61 @@ jobs:
     expect(disabled.workflow.jobs[0]?.steps[0]?.kind).toBe("action");
     expect(disabled.workflow.jobs[0]?.steps[0]?.outputs).toEqual({});
   });
+
+  it("matches case-varied owner/repo refs but treats the git ref as case-sensitive", () => {
+    const registry = new ProviderRegistry();
+    // GitHub resolves owner/repo case-insensitively, so these are the same actions.
+    expect(registry.match("ANTHROPICS/CLAUDE-CODE-ACTION@v1")?.profile.id).toBe(
+      "anthropics/claude-code-action",
+    );
+    expect(registry.match("OPENAI/CODEX-ACTION@v1")?.profile.id).toBe("openai/codex-action");
+    expect(registry.match("google-github-actions/RUN-GEMINI-CLI@v0.2.3")?.profile.id).toBe(
+      "google-github-actions/run-gemini-cli",
+    );
+    // A pattern whose glob spans the ref (github-agentic-workflows/*) still matches refs.
+    expect(registry.match("Github-Agentic-Workflows/review@v1")?.profile.id).toBe(
+      "github-agentic-workflows",
+    );
+    // The ref half of a `uses:` is matched case-sensitively (git tags are case-sensitive),
+    // a missing ref never matches, and unknown actions stay unmatched.
+    expect(registry.match("anthropics/claude-code-action")).toBeUndefined();
+    expect(registry.match("acme/agent-runner@v1")).toBeUndefined();
+
+    const workflow = parseYamlWorkflow(
+      "test.yml",
+      `on: workflow_dispatch
+jobs:
+  x:
+    steps:
+      - id: agent
+        uses: ANTHROPICS/CLAUDE-CODE-ACTION@v1
+        with:
+          prompt: fix the build
+`,
+    );
+    const parsed = workflow.jobs[0]?.steps[0];
+    const agent = parsed ? new ProviderRegistry().decorate(parsed) : undefined;
+    expect(agent?.kind).toBe("agent");
+    expect(agent?.providerId).toBe("anthropics/claude-code-action");
+  });
+
+  it("matches the ref half of a literal-ref pattern case-sensitively", () => {
+    const registry = new ProviderRegistry([
+      {
+        schemaVersion: 1,
+        id: "acme/pinned-action",
+        provider: "claude",
+        matches: ["acme/pinned-action@v1"],
+        promptInputs: ["prompt"],
+        outputFields: [],
+        capabilities: { shell: false, network: false, repositoryWrite: false },
+        permissionInputs: [],
+        secretInputs: [],
+        pinnedFixtureVersion: "v1",
+      },
+    ]);
+    // Owner/repo is case-insensitive; the git tag after `@` is not.
+    expect(registry.match("ACME/PINNED-ACTION@v1")?.profile.id).toBe("acme/pinned-action");
+    expect(registry.match("acme/pinned-action@V1")).toBeUndefined();
+  });
 });

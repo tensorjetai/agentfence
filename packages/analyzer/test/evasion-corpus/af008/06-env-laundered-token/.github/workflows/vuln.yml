@@ -1,0 +1,15 @@
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.CHECKOUT_PAT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ env.GH_TOKEN }}
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: triage this pull request

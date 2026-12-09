@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "boundary",
+  "description": "Parser-honesty probe, not a detection gap: an expression-valued permission scope is not valid GitHub, but it is dropped silently, so an unreadable value reads as least privilege with completeness still 'complete'.",
+  "expect": "detect"
+}

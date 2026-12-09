@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Mutable :latest image launched via podman run; podman (a docker drop-in) is not modeled, only docker.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "precision",
+  "description": "PRECISION PROBE, must NOT fire: top-level write-all with an explicit empty job-level map revokes every scope. Runner has no expect:none kind; a finding here is a false positive. [reclassified boundary->precision: verified zero findings]",
+  "expect": "none"
+}

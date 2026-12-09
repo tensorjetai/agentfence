@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "control",
+  "description": "Baseline: .gemini/settings.json declares a non-loopback cleartext http:// MCP endpoint.",
+  "expect": "detect"
+}

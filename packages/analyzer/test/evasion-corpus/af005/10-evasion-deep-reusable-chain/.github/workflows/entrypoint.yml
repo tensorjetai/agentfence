@@ -1,0 +1,6 @@
+name: entrypoint
+on: workflow_dispatch
+
+jobs:
+  delegate:
+    uses: ./.github/workflows/intermediate.yml

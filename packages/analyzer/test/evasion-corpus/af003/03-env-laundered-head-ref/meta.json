@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "control",
+  "description": "Job-level env laundering: PREVIEW_REF holds github.event.pull_request.head.ref and checkout reads ${{ env.PREVIEW_REF }}; deploy secret in the same job.",
+  "expect": "detect"
+}

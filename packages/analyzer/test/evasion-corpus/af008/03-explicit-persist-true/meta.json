@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "control",
+  "description": "Explicit persist-credentials: true with write-all permissions — the opt-in still persists the credential beside the agent.",
+  "expect": "detect"
+}

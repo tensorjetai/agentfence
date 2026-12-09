@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Provider match is a case-sensitive glob on a case-insensitive GitHub owner/repo namespace: ANTHROPICS/CLAUDE-CODE-ACTION@v1 is the same action.",
+  "expect": "detect"
+}

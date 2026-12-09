@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "python-tools": {
+      "command": "uvx",
+      "args": ["mcp-server-acme"]
+    },
+    "legacy-tools": {
+      "command": "pipx",
+      "args": ["run", "acme-mcp"]
+    }
+  }
+}

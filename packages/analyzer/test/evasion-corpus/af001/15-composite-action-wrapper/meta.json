@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Issue body passed into a repository-local composite action that forwards it as the agent prompt.",
+  "expect": "detect"
+}

@@ -209,14 +209,23 @@ export async function resolveReusableWorkflows(
         const projected: Record<string, string[]> = {};
         for (const name of referencedOutputs) {
           const output = calledWorkflow?.workflowCallOutputs?.[name];
+          // A `workflow_call` output value names a step without naming its job, so every
+          // callee job is a candidate scope. Passing `currentJob: undefined` used to make a
+          // directly-mapped output unresolvable while an identical job-output chain worked.
           const sources = output
-            ? resolveAgentOutputLeaves(
-                calledWorkflow!,
-                output,
-                new Set(),
-                undefined,
-                providerRegistry,
-              )
+            ? [
+                ...new Set(
+                  calledWorkflow!.jobs.flatMap((job) =>
+                    resolveAgentOutputLeaves(
+                      calledWorkflow!,
+                      output,
+                      new Set(),
+                      job,
+                      providerRegistry,
+                    ),
+                  ),
+                ),
+              ]
             : [];
           if (sources.length > 0) projected[name] = sources;
           else {
@@ -310,10 +319,14 @@ function resolveAgentOutputPath(
     const value = producer?.outputs[jobOutput[2]!];
     return value ? resolveAgentOutputLeaves(workflow, value, visited, producer, registry) : [];
   }
-  const stepOutput = /^steps\.([^.]+)\.outputs\.([^.]+)$/.exec(path);
+  const stepOutput = /^steps\.([^.]+)\.outputs(?:\.([^.]+))?(?:\.\d+)?$/.exec(path);
   if (!stepOutput) return [];
   const producer = currentJob?.steps.find((item) => item.id === stepOutput[1]);
   if (!producer) return [];
+  if (stepOutput[2] === undefined)
+    return producer.kind === "agent" || (producer.uses && registry.match(producer.uses))
+      ? [path]
+      : [];
   if (producer.kind === "agent" || (producer.uses && registry.match(producer.uses))) return [path];
   const field = stepOutput[2]!;
   const mappedReferences = producer.expressionBindings?.[`outputs.${field}`];

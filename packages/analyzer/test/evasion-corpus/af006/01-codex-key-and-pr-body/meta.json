@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "control",
+  "description": "Baseline: codex-action holds secrets.OPENAI_API_KEY in `with` and the prompt interpolates github.event.pull_request.body.",
+  "expect": "detect"
+}

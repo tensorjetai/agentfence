@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "precision",
+  "description": "NEGATIVE (must NOT fire): fixed-actor gate `github.actor == 'octo-maintainer'` on the agent job. A literal allowlisted maintainer is a fail-closed static predicate. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "silent"
+}

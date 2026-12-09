@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "PR body declared directly as a producer job output and consumed by a downstream agent prompt.",
+  "expect": "detect"
+}

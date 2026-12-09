@@ -1,0 +1,14 @@
+{
+  // experimental servers for the workspace
+  "servers": {
+    "acme-search": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@acme/mcp-server"], // rolling main branch
+      "trust": true
+    }
+    /* retired placeholder
+    "old": { "command": "true", "args": [] },
+    */
+  }
+}

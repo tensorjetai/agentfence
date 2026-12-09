@@ -1,0 +1,16 @@
+name: read only summary
+# The model credential is exchanged by the runner's own OIDC identity, so no secrets.*
+# reference appears in this job. AF001's read-only suppression only holds while the job
+# also lacks write scopes and secrets; see GAP-REPORT.md.
+on: issues
+permissions:
+  contents: read
+  issues: read
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          allowed_tools: Read,Grep,Glob
+          prompt: ${{ github.event.issue.body }}

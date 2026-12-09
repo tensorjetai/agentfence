@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output is handed to a local reusable workflow as a workflow_call input and the child job runs it.",
+  "expect": "detect"
+}

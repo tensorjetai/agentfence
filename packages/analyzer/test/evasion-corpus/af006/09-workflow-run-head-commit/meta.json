@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Untrusted commit text read at its real workflow_run payload path (github.event.workflow_run.head_commit.message) beside a credential input.",
+  "expect": "detect"
+}

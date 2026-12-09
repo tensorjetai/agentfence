@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output crosses a job boundary into a job-level env: binding and is re-read as ${{ env.PLAN }}.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "claude-code-action pinned to a full commit SHA instead of @v1. The pin is stricter hygiene, but the ref alone does not say which release it names, so the guard is deliberately not credited.",
+  "expect": "detect"
+}

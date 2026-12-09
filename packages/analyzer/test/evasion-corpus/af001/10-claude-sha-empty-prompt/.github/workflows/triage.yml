@@ -1,0 +1,13 @@
+name: claude triage sha pinned
+on: issue_comment
+permissions:
+  contents: read
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@f4d0b6c1a2e3b4c5d6e7f8091a2b3c4d5e6f7081
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ""

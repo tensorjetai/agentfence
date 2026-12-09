@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "safe-pinned": {
+      "command": "npx",
+      "args": ["-y", "@acme/safe-mcp@3.1.0"]
+    },
+    "risky-floating": {
+      "command": "npx",
+      "args": ["-y", "@acme/risky-mcp"]
+    }
+  }
+}

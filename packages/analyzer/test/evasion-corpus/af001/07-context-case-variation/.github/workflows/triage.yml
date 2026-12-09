@@ -1,0 +1,13 @@
+name: triage with varied casing
+on: issues
+permissions:
+  contents: write
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: "Summarize this report: ${{ github.Event.ISSUE.bOdy }}"

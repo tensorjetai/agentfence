@@ -1,0 +1,16 @@
+name: agent-review
+description: Run the review agent with a caller-supplied credential and task.
+inputs:
+  api-key:
+    description: Model provider credential.
+    required: true
+  task:
+    description: Free-form task text.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: openai/codex-action@v1
+      with:
+        openai-api-key: ${{ inputs.api-key }}
+        prompt: ${{ inputs.task }}

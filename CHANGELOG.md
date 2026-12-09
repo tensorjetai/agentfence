@@ -2,6 +2,84 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Depth-hardening wave driven by the 161-case evasion corpus (`pnpm test:evasion`): per-rule
+recall moved from 56/94 to 84/94 with controls and precision gates held at 100%, and zero
+delta on the real-world and benchmark corpora. A four-way adversarial review pass then fixed
+8 further findings (3 false-positive classes, 2 silent-evasion holes, 1 exit-2 regression
+class, corpus-tooling gaps) — all reproduced first, fixed with failing-first tests, verified
+zero real-world delta again.
+
+### Changed
+
+- **Taint resolution follows step and job outputs.** `steps.*.outputs.*`, `needs.*.outputs.*`,
+  and `$GITHUB_OUTPUT`/`$GITHUB_ENV` writes (assignment, heredoc, and file-mediated forms)
+  resolve to their true sources for AF001/AF002/AF003/AF006; bare `$VAR` shell consumption of
+  an agent-output-bound env value taints.
+- **AF003:** a literal `refs/pull/<n>/(head|merge)` checkout flags without a co-occurring
+  `pull_request.number` reference; a `git fetch` + `git checkout FETCH_HEAD` pair inside one
+  `run:` step is detected, including expression-spelled refs (`${{ ... }}` with spaces).
+- **AF004:** `workflow_run` joins the public-event set (an ungated agent in a base-context
+  `workflow_run` job with a write token and secrets is now reported); `contains()`-style trust
+  gates built from untrusted event text no longer clear the rule.
+- **AF007:** invocation model expanded — wrapper executables (cmd.exe, powershell, nohup, time,
+  sudo, doas) and corepack/volta front-ends unwrap; podman is a docker-equivalent; container
+  commands after the image positional are analyzed; `npm exec --call/-c/--shell` re-analyzed;
+  cleartext `ws://` reported; credentials in options-style fields flagged; wildcard tool rules
+  (`mcp__*`, `Bash(*)`, `Tool(domain:*)`) reported. `${{ secrets.X }}` expressions are no longer
+  flagged as hardcoded secrets (false-positive class removed).
+- **Case-insensitive matching:** `github.*` context paths match taint regardless of casing
+  (GitHub evaluates expressions case-insensitively); agent-action recognition is case-insensitive
+  for owner/repo (the git-ref half stays case-sensitive).
+- **AF006:** `workflow_run.head_commit` nesting and `release.body` are untrusted sources;
+  `github.event.label.name`/`.description` join the event-text allowlist (the rules page has
+  listed labels as a source all along).
+- **AF008:** `persist-credentials` parses with getBooleanInput semantics (case, quoting, and
+  static-false expression spacing variants); `token:` resolves through env bindings before
+  default-vs-custom classification, so `GH_TOKEN: ${{ github.token }}` behind an env reference
+  is scope-limited again.
+- **Claude Code implicit context:** no-prompt interactive mode on plain `pull_request` events
+  now picks up PR title/body as untrusted context, matching the provider's actor-guard event set.
+
+### Added
+
+- **`permissions-unreadable` diagnostic (fail-closed).** YAML merge keys (`<<:`) are resolved in
+  permission maps; a map containing unreadable entries is treated as UNKNOWN instead of silently
+  downgrading to least privilege. **Behaviour change:** workflows with an unreadable permission
+  map can now exit `2` (incomplete) where they previously exited `1`.
+- **Evasion corpus and runner:** `packages/analyzer/test/evasion-corpus/` (161 adversarial
+  cases across AF001–AF008) with `pnpm test:evasion` — per-rule recall, control-regression and
+  precision (must-not-fire) gates, documented per-rule gap reports.
+
+### Changed (review pass)
+
+- **AF003 shell surface precision and evasion:** `run:` scripts are now comment-stripped
+  (quote-aware) before matching, so a regression-guard comment can no longer fabricate a
+  critical finding; backslash line continuations are joined, closing a one-newline bypass;
+  fetch/checkout matching requires a `git` token.
+- **AF008:** `persist-credentials` expressions are evaluated with a static boolean grammar
+  (`${{ false && true }}`, `${{ !true }}`, `${{ (false) }}` no longer fire); anything not
+  statically decidable conservatively persists.
+- **AF007:** Windows-shipped binary names (`powershell.exe`, `pwsh.exe`, `powershell_ise.exe`,
+  `bash.exe`, `sh.exe`) now unwrap; `-EncodedCommand`/`-enc` payloads are UTF-16LE-decoded and
+  re-analyzed; undecodable payloads and launcher-depth exhaustion emit diagnostics (scan becomes
+  `partial`) instead of silently passing clean.
+- **AF002 taint model:** `$GITHUB_ENV` exports are position-aware (a step cannot inherit an
+  export that happens later) and a consumer's own `env:` shadows the export; bare `$VAR`
+  tainting skips comments and single-quoted spans; heredoc output writes require an actual
+  redirect into `$GITHUB_OUTPUT`/`$GITHUB_ENV` (quoted `"NAME<<DELIM"` doc text and `| mail`
+  pipes no longer publish phantom outputs).
+- **Permissions parsing:** a null/empty `permissions:` value is treated as absent instead of
+  unreadable (no false `permissions-unreadable`, no spurious exit 2); step-output reference
+  regexes are anchored (trailing garbage segments no longer resolve).
+
+### Added (review pass)
+
+- Diagnostics `MCP_ENCODED_COMMAND` and `MCP_LAUNCHER_DEPTH_LIMIT` (AF007 silent-drop holes).
+- Evasion-runner metadata validation: an invalid `meta.json` kind fails the run instead of
+  silently dropping a case from scoring; silent defaults now print warnings.
+
 ## [0.1.10] - 2026-12-09
 
 ### Changed

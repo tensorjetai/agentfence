@@ -1,0 +1,16 @@
+name: pr-ci
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+  checks: write
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: test
+        run: make test

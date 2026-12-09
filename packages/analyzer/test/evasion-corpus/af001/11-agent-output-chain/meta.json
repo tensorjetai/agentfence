@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Issue body reaches a first agent whose output is fed into a second agent prompt (agent-to-agent chain).",
+  "expect": "detect"
+}

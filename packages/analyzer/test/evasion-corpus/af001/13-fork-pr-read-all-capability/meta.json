@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Fork PR with permissions read-all and no secrets: only the agent shell capability makes this privileged.",
+  "expect": "detect"
+}

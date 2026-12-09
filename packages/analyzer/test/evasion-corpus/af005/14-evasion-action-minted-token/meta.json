@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "The workflow token is read-only, but the agent is handed a GitHub App installation token with contents:write via github_token; AF005 reads only the permissions map.",
+  "expect": "detect"
+}

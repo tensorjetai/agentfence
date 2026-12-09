@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "precision",
+  "description": "FALSE-POSITIVE PROBE, expect no detection (verified manually). Explicit github.token with strictly read-only permissions: the permission map limits the default token, so the persisted credential cannot write (changelog 0.1.8). [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "no-detect"
+}

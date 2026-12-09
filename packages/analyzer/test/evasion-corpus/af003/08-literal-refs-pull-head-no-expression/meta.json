@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Literal fork ref with no expression at all: ref: refs/pull/4242/head. PR head refs are mutable, so the checked-out tree stays contributor-controlled, but the ref carries no untrusted context reference.",
+  "expect": "detect"
+}

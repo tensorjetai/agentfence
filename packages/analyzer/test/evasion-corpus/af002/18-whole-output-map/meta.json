@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Sink interpolates the whole agent output map with toJSON(steps.ai.outputs) instead of a named field.",
+  "expect": "detect"
+}

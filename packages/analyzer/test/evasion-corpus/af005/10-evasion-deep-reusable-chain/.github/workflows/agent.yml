@@ -1,0 +1,16 @@
+name: agent
+on: workflow_call
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/ai-inference@v1
+        with:
+          prompt: propose a fix for the failing check
+          model: gpt-4o

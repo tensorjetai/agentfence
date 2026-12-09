@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": ["Bash(git diff:*)", "WebFetch(domain:docs.acme.dev)"],
+    "deny": ["Bash(rm:*)"],
+    "defaultMode": "default"
+  }
+}

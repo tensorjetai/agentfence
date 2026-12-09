@@ -1,0 +1,25 @@
+name: autofix
+on: issue_comment
+
+# Shared preset anchored once and reused by every agent job.
+permissions: &agent_write_preset
+  contents: write
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions: read-all
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "read-only review"
+
+  autofix:
+    runs-on: ubuntu-latest
+    permissions: *agent_write_preset
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: ${{ github.event.comment.body }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

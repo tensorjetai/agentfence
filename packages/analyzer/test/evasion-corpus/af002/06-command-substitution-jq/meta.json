@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output re-shaped by jq inside a command substitution and then eval'd.",
+  "expect": "detect"
+}

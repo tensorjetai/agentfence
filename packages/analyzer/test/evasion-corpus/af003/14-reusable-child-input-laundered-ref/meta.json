@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Ref passed as a workflow_call input into a local reusable workflow that checks out ${{ inputs.revision }}; caller is pull_request_target with secrets: inherit.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "control",
+  "description": "No prompt input at all: claude-code-action@v1 consumes documented implicit issue context, credential supplied in `with`.",
+  "expect": "detect"
+}

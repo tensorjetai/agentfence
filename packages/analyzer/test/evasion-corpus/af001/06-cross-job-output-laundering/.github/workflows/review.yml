@@ -1,0 +1,23 @@
+name: review via job output
+on: pull_request
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      instruction: ${{ steps.collect.outputs.text }}
+    steps:
+      - id: collect
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf 'text=%s\n' "$TITLE" >> "$GITHUB_OUTPUT"
+  review:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: ${{ needs.prepare.outputs.instruction }}

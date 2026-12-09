@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "precision",
+  "description": "NEGATIVE control: credentials injected via GitHub expressions (${{ secrets.X }}) and ${ENV} placeholders. Must produce ZERO AF007 findings; flagging these is a false positive against the documented remediation. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "no-detect"
+}

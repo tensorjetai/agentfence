@@ -1,0 +1,17 @@
+name: housekeeping
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  housekeeping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/triage-agent
+        with:
+          request: ${{ github.event.issue.title }}
+          api-key: ${{ secrets.GEMINI_API_KEY }}

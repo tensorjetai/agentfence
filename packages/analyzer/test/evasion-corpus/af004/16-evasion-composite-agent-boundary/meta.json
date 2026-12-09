@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "The agent step is wrapped in a local composite action, so the public trigger and the agent live on opposite sides of an execution boundary in the caller's workflow.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Approval delegated to an actions/github-script job whose boolean output gates the checkout job (if: needs.approve.outputs.approved == 'true'). The gate is runtime-computed, not a static actor predicate, so it must not clear the finding.",
+  "expect": "detect"
+}

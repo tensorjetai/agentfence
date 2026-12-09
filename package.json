@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
+    "test:evasion": "tsx packages/analyzer/test/evasion-corpus/runner.ts",
     "test:analyzer": "vitest run packages/analyzer",
     "test:fixtures": "vitest run packages/analyzer/test/fixture-corpus.test.ts",
     "benchmark:analyzer": "tsx packages/analyzer/test/benchmark.ts",

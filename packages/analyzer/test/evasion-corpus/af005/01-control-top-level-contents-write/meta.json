@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "control",
+  "description": "Baseline: top-level permissions grant contents:write and an agent step runs in a job that inherits it.",
+  "expect": "detect"
+}

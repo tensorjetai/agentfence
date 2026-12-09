@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "acme-search": {
+      "command": "/bin/bash",
+      "args": ["-lc", "exec npx -y @acme/mcp-server"]
+    }
+  }
+}

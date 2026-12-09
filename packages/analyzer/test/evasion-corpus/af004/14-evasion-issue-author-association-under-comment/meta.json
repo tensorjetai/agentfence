@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "The gate checks github.event.issue.author_association under issue_comment — that is the ISSUE author, not the commenter who supplied the prompt text. Looks gated, is not.",
+  "expect": "detect"
+}

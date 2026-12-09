@@ -1,0 +1,14 @@
+name: comment commands
+on: issue_comment
+
+permissions:
+  contents: read
+
+jobs:
+  autofix:
+    if: github.event.issue.pull_request != null
+    uses: ./.github/workflows/agent-autofix.yml
+    permissions:
+      contents: write
+      pull-requests: write
+    secrets: inherit

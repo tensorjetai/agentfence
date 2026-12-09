@@ -1,0 +1,6 @@
+name: setup
+description: Check out the repository for downstream steps.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4

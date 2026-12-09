@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Comment body laundered through a shell step's $GITHUB_OUTPUT and read back as the agent prompt.",
+  "expect": "detect"
+}

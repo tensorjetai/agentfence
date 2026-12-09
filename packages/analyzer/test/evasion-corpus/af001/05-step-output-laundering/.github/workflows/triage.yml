@@ -1,0 +1,22 @@
+name: triage via step output
+on: issue_comment
+permissions:
+  contents: write
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - id: context
+        env:
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          {
+            echo 'body<<EOF'
+            echo "$COMMENT"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ${{ steps.context.outputs.body }}

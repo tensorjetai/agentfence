@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Checkout placed between two agent steps: the default-token credential is persisted before the second agent runs, so the ordering heuristic (checkout before the LAST agent) must still fire.",
+  "expect": "detect"
+}

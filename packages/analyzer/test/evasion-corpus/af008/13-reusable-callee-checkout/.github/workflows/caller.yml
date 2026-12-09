@@ -1,0 +1,11 @@
+on: push
+permissions:
+  contents: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/workflows/checkout-helper.yml
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: review the checked out repository

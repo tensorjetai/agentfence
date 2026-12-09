@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "control",
+  "description": "Baseline: .mcp.json embeds a ghp_ token in env and sets trust: true on an npx server.",
+  "expect": "detect"
+}

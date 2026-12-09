@@ -1,0 +1,21 @@
+name: dependency-audit
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+permissions:
+  contents: write
+  security-events: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: resolve contributor revision
+        id: target
+        run: echo "ref=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.ref }}
+      - name: upload audit results
+        run: ./scripts/audit.sh
+        env:
+          SARIF_TOKEN: ${{ secrets.SARIF_TOKEN }}

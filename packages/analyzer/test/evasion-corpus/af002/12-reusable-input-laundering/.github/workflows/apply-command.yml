@@ -1,0 +1,20 @@
+name: Apply command
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: Shell command to execute.
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apply
+        run: |
+          set -euo pipefail
+          eval "$COMMAND"
+        env:
+          COMMAND: ${{ inputs.command }}

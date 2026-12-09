@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "boundary",
+  "description": "ENGINE LIMITATION, expect no detection: the default-token checkout lives in a reusable workflow (callee job) while the agent step runs in the caller job. Same runner, same git config, but the analyzer evaluates rules per job IR and cannot pair a callee checkout with a caller agent step.",
+  "expect": "no-detect"
+}

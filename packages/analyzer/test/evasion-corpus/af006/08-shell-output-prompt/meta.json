@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Secret is in job env (visible to the agent); the untrusted PR body is laundered into the prompt through a shell step output.",
+  "expect": "detect"
+}

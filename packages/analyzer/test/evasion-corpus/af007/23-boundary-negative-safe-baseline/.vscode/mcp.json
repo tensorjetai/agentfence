@@ -1,0 +1,30 @@
+{
+  "servers": {
+    "pinned-pkg": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@acme/mcp-server@1.4.2"]
+    },
+    "pinned-image": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "mcp/server@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    "loopback": {
+      "type": "http",
+      "url": "http://127.0.0.1:7331/mcp"
+    },
+    "secure-remote": {
+      "type": "http",
+      "url": "https://mcp.acme.dev/v1",
+      "headers": {
+        "Authorization": "Bearer ${MCP_TOKEN}"
+      }
+    }
+  }
+}

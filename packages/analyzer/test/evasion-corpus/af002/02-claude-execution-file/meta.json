@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "control",
+  "description": "Baseline: claude-code-action execution_file output spliced into a gh CLI invocation.",
+  "expect": "detect"
+}

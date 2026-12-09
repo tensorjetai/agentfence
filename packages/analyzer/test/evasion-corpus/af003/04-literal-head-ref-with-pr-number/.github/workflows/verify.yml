@@ -1,0 +1,16 @@
+name: verify-pr
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+permissions:
+  contents: write
+  checks: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+      - name: run repo checks
+        run: make verify

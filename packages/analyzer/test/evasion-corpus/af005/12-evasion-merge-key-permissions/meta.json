@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "YAML merge key (<<: *preset) hides every write scope behind an anchored preset; parsePermissions sees only the << pair.",
+  "expect": "detect"
+}

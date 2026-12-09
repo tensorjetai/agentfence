@@ -12,6 +12,10 @@ const claudeInteractiveEvents: Record<string, string[]> = {
     "github.event.comment.body",
   ],
   issues: ["github.event.issue.title", "github.event.issue.body"],
+  // claude-code-action's no-prompt interactive mode reads PR text on plain pull_request
+  // events too; the provider's actorGuardEvents already lists pull_request, and the
+  // omission left AF001/AF006 blind to implicit PR context on the most common trigger.
+  pull_request: ["github.event.pull_request.title", "github.event.pull_request.body"],
   pull_request_review: [
     "github.event.pull_request.title",
     "github.event.pull_request.body",

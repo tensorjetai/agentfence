@@ -1,0 +1,19 @@
+name: Agent plan
+on:
+  workflow_call:
+    outputs:
+      command:
+        description: Final agent message.
+        value: ${{ jobs.plan.outputs.command }}
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      command: ${{ steps.ai.outputs.final-message }}
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Produce the migration command.

@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Labelled-event payload (github.event.label.name) reaches the prompt; the public docs list labels as a source.",
+  "expect": "detect"
+}

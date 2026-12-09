@@ -1,0 +1,24 @@
+name: label-and-triage
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  approve:
+    if: github.event.issue.author_association == 'MEMBER'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "issue opened by a member; proceeding"
+
+  agent:
+    needs: approve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: ${{ github.event.issue.body }}

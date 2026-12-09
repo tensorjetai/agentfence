@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output is passed into a local composite action as an input and the composite run: step executes it.",
+  "expect": "detect"
+}

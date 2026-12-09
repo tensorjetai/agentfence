@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Review-comment body wrapped in format()/join()/contains() so the tainted path is not the whole expression.",
+  "expect": "detect"
+}

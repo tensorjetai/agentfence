@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "acme-search": {
+      "command": "env",
+      "args": ["-S", "npx --yes @acme/mcp-server"]
+    }
+  }
+}

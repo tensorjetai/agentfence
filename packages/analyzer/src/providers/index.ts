@@ -359,6 +359,20 @@ function splitToolList(value: string): string[] {
 }
 
 function globMatches(pattern: string, input: string): boolean {
+  // GitHub resolves the owner/repository half of a `uses:` ref case-insensitively, but git
+  // tag/SHA refs after `@` are case-sensitive, so only the pre-@ half is normalized. A
+  // pattern without `@` globs the whole ref (its `*` spans it) and matches case-insensitively.
+  const patternRef = pattern.indexOf("@");
+  if (patternRef < 0) return globMatchesImpl(pattern, input, true);
+  const inputRef = input.indexOf("@");
+  if (inputRef < 0) return false;
+  return (
+    globMatchesImpl(pattern.slice(0, patternRef), input.slice(0, inputRef), true) &&
+    globMatchesImpl(pattern.slice(patternRef + 1), input.slice(inputRef + 1), false)
+  );
+}
+
+function globMatchesImpl(pattern: string, input: string, ignoreCase: boolean): boolean {
   const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*");
-  return new RegExp(`^${escaped}$`).test(input);
+  return new RegExp(`^${escaped}$`, ignoreCase ? "i" : undefined).test(input);
 }

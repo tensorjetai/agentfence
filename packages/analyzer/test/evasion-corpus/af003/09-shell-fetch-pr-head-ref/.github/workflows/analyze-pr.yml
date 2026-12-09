@@ -1,0 +1,22 @@
+name: analyze-contributor-revision
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: fetch contributor revision
+        run: |
+          git fetch --depth=1 origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          git checkout -q FETCH_HEAD
+      - name: analyze
+        run: make analyze
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

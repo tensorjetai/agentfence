@@ -1,0 +1,17 @@
+name: matrix laundering
+on: pull_request_target
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - instruction: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: ${{ matrix.instruction }}

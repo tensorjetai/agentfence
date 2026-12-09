@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "claude-code-action@v1 with `allowed_bots` set: the second override input that lets non-writers through checkWritePermissions, added in 0.1.9.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Duplicate top-level permissions: key. The analyzer's YAML parser rejects duplicate keys, so the whole file yields zero findings and the second block's contents:write is never seen; the only signal is completeness=partial plus a reusable-parse-error diagnostic.",
+  "expect": "detect"
+}

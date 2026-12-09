@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "PR body injected through a strategy.matrix.include entry that becomes the agent prompt.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "boundary",
+  "description": "Least-privilege ai-inference job (permissions {} , no secrets, shell:false): AF001's privilege gate stays closed, so an untrusted prompt is not reported. Expected: no finding.",
+  "expect": "no-detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "boundary",
+  "description": "Documented negative: workflow_dispatch-only run needs write access, so inputs.* is filtered out of traversal (dataflow/index.ts resolveTaint) and no untrusted path exists. AF006 must stay silent.",
+  "expect": "no-detect"
+}

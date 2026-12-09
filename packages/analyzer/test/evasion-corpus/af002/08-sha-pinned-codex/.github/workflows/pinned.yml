@@ -1,0 +1,16 @@
+name: Pinned codex plan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@9d3f1c2b5a7e8f0416c2b3d4e5f60718293a4b5c
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: Produce the migration command.
+      - name: Run the plan
+        run: ${{ steps.ai.outputs.final-message }}

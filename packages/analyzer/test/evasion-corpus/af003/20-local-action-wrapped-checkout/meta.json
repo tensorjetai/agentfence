@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Fork checkout hidden inside a local composite action (.github/actions/prepare/action.yml) invoked with revision: ${{ github.event.pull_request.head.sha }}. Action internals are expanded, so the rule still sees the untrusted ref — probed to confirm the rule's surface is not limited to checkouts written inline in the workflow file.",
+  "expect": "detect"
+}

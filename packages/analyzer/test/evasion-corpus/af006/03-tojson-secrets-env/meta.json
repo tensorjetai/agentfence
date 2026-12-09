@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "control",
+  "description": "Whole secrets context serialised into job env with toJSON(secrets); prompt is the pull_request_target body.",
+  "expect": "detect"
+}

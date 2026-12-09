@@ -1,0 +1,19 @@
+name: Codex plan via step env variable
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Produce the migration command.
+      - name: Run the plan
+        env:
+          PLAN: ${{ steps.ai.outputs.final-message }}
+        run: |
+          set -euo pipefail
+          bash -c "$PLAN"

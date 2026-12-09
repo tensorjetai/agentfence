@@ -1,0 +1,8 @@
+on: workflow_call
+permissions:
+  contents: write
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4

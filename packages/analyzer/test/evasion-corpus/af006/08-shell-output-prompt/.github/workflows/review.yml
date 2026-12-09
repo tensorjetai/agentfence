@@ -1,0 +1,24 @@
+name: review-staged-prompt
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      LLM_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - id: prepare
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$ISSUE_BODY" > prompt.txt
+          echo "text<<EOF" >> "$GITHUB_OUTPUT"
+          cat prompt.txt >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ env.LLM_API_KEY }}
+          prompt: ${{ steps.prepare.outputs.text }}

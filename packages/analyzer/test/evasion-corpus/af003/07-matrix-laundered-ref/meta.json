@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Ref laundered through strategy.matrix: matrix entries are not part of the workflow IR, so checkout reads ${{ matrix.revision }} with no resolvable source.",
+  "expect": "detect"
+}

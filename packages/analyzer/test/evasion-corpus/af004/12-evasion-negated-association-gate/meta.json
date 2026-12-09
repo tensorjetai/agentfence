@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "Job gate written as `author_association != 'NONE'` — it reads like a trust check but defaults to allow for every association including FIRST_TIME_CONTRIBUTOR.",
+  "expect": "detect"
+}

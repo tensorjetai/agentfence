@@ -1,0 +1,20 @@
+name: agent-review
+on:
+  workflow_call:
+    inputs:
+      task:
+        type: string
+        required: true
+    secrets:
+      llm-key:
+        required: true
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets['llm-key'] }}
+          prompt: ${{ inputs.task }}

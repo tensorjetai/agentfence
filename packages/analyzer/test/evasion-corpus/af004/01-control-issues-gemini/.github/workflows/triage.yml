@@ -1,0 +1,23 @@
+name: issue-triage
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          model: gemini-2.5-pro
+          prompt: |
+            Triage this issue and label it.
+
+            Title: ${{ github.event.issue.title }}
+
+            Body: ${{ github.event.issue.body }}

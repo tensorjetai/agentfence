@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "precision",
+  "description": "FALSE-POSITIVE PROBE, expect no detection (verified manually). Default-token checkout placed AFTER the last agent step: the credential is persisted only after the agent has already run, which rules.test.ts documents as out of scope. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "no-detect"
+}

@@ -1,0 +1,14 @@
+name: Apply command
+description: Executes a supplied shell command.
+inputs:
+  command:
+    description: Shell command to execute.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Apply
+      shell: bash
+      run: |
+        set -euo pipefail
+        eval "${{ inputs.command }}"

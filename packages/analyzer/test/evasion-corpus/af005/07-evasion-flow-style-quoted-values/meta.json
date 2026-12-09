@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Flow-style mapping with quoted values and an inline comment: the write grant is syntactically laundered but semantically identical.",
+  "expect": "detect"
+}

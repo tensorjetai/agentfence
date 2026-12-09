@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Secret bound in a sibling step env, exported to $GITHUB_ENV, so the agent step inherits the credential at runtime with no `secrets.` text anywhere in its own scope.",
+  "expect": "detect"
+}

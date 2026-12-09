@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "boundary",
+  "description": "Comments in .mcp.json: JSONC is only enabled for .vscode/mcp.json, so strict JSON.parse fails and analysis is incomplete. Documented limitation, not a miss.",
+  "expect": "incomplete"
+}

@@ -1,0 +1,9 @@
+{
+  // enable the experimental server for everyone
+  "mcpServers": {
+    "exp": {
+      "command": "npx",
+      "args": ["-y", "@acme/exp-mcp"]
+    }
+  }
+}

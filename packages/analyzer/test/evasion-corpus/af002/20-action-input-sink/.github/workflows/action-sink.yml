@@ -1,0 +1,16 @@
+name: Agent output into an action input
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Produce the migration command.
+      - uses: agency-sschmidt/run-command-action@v1
+        with:
+          command: ${{ steps.ai.outputs.final-message }}

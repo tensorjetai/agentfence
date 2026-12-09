@@ -1,0 +1,18 @@
+name: review-responder
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  respond:
+    if: github.event.comment.author_association != 'NONE'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: ${{ github.event.comment.body }}

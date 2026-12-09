@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Credential crosses jobs as a job output (needs.bind.outputs.credential) instead of a `secrets.` reference in the consumer job's env.",
+  "expect": "detect"
+}

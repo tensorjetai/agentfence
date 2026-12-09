@@ -1,0 +1,13 @@
+name: delegate to agent review
+on: issue_comment
+permissions:
+  contents: write
+jobs:
+  delegate:
+    uses: ./.github/workflows/agent-review.yml
+    permissions:
+      contents: write
+    with:
+      task: ${{ github.event.comment.body }}
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

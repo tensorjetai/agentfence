@@ -333,4 +333,275 @@ describe("MCP configuration analyzer", () => {
     expect(JSON.stringify(result)).not.toContain("supersecretapikeyvalue123");
     expect(JSON.stringify(result)).not.toContain("secretpass");
   });
+
+  it("unwraps Windows shells, privilege wrappers, and version-manager front-ends", () => {
+    const wrapped = analyzeMcpConfiguration(
+      ".mcp.json",
+      JSON.stringify({
+        mcpServers: {
+          cmdExe: { command: "cmd.exe", args: ["/c", "npx", "-y", "@acme/mcp-server"] },
+          powershell: {
+            command: "powershell",
+            args: ["-NoProfile", "-Command", "npx -y @acme/ps-mcp"],
+          },
+          sudoNohup: { command: "sudo", args: ["-u", "runner", "nohup", "npx", "@acme/sudo-mcp"] },
+          corepack: { command: "corepack", args: ["pnpm", "dlx", "@acme/corepack-mcp"] },
+          volta: { command: "volta", args: ["run", "npx", "@acme/volta-mcp"] },
+        },
+      }),
+    );
+    expect(
+      wrapped.issues
+        .filter((issue) => issue.code === "MCP_UNPINNED_PACKAGE")
+        .map((issue) => issue.target),
+    ).toEqual([
+      "server:cmdExe:pkg:@acme/mcp-server",
+      "server:powershell:pkg:@acme/ps-mcp",
+      "server:sudoNohup:pkg:@acme/sudo-mcp",
+      "server:corepack:pkg:@acme/corepack-mcp",
+      "server:volta:pkg:@acme/volta-mcp",
+    ]);
+  });
+
+  it("treats podman as docker and analyzes container commands after the image", () => {
+    const result = analyzeMcpConfiguration(
+      ".mcp.json",
+      JSON.stringify({
+        mcpServers: {
+          podman: {
+            command: "podman",
+            args: ["run", "--rm", "-i", "docker.io/acme/mcp-server:latest"],
+          },
+          digestLaundered: {
+            command: "docker",
+            args: [
+              "run",
+              "--rm",
+              "-i",
+              "ghcr.io/acme/base@sha256:" + "a".repeat(64),
+              "npx",
+              "-y",
+              "@acme/toolbelt",
+            ],
+          },
+          safePinned: {
+            command: "docker",
+            args: ["run", "--rm", "ghcr.io/acme/base@sha256:" + "b".repeat(64), "npx", "x@1.2.3"],
+          },
+        },
+      }),
+    );
+    expect(
+      result.issues
+        .filter((issue) => issue.code === "MCP_UNPINNED_PACKAGE")
+        .map((issue) => issue.target),
+    ).toEqual([
+      "server:podman:pkg:docker:docker.io/acme/mcp-server:latest",
+      "server:digestLaundered:pkg:@acme/toolbelt",
+    ]);
+  });
+
+  it("re-analyzes npm exec --call/-c/--shell values as commands instead of skipping them", () => {
+    for (const args of [
+      ["exec", "--yes", "--call", "npx @acme/mcp-server"],
+      ["exec", "-c", "npx @acme/mcp-server"],
+      ["exec", "--shell", "npx @acme/mcp-server"],
+    ]) {
+      const result = analyzeMcpConfiguration(
+        ".mcp.json",
+        JSON.stringify({ mcpServers: { s: { command: "npm", args } } }),
+      );
+      expect(
+        result.issues
+          .filter((issue) => issue.code === "MCP_UNPINNED_PACKAGE")
+          .map((issue) => issue.target),
+      ).toEqual(["server:s:pkg:@acme/mcp-server"]);
+    }
+  });
+
+  it("flags ws:// cleartext endpoints but leaves wss:// and loopback clean", () => {
+    const result = analyzeMcpConfiguration(
+      ".cursor/mcp.json",
+      JSON.stringify({
+        mcpServers: {
+          cleartext: { type: "sse", url: "ws://mcp.internal:9000/stream" },
+          encrypted: { type: "sse", url: "wss://mcp.internal:9000/stream" },
+          loopback: { type: "sse", url: "ws://localhost:9000/stream" },
+        },
+      }),
+    );
+    expect(result.issues.map(({ code, target }) => ({ code, target }))).toEqual([
+      { code: "MCP_INSECURE_TRANSPORT", target: "server:cleartext:insecure-url" },
+    ]);
+  });
+
+  it("scans non-standard server fields for embedded credentials, one level deep", () => {
+    // Synthesized at runtime so the fixture never contains a literal credential shape.
+    const syntheticKey = String.fromCharCode(115, 107, 45) + "proj-abcdefghijklmnopqrst";
+    const result = analyzeMcpConfiguration(
+      ".cursor/mcp.json",
+      JSON.stringify({
+        mcpServers: {
+          billing: {
+            command: "npx",
+            args: ["-y", "@acme/billing-mcp@1.0.0"],
+            options: { apiKey: syntheticKey },
+          },
+          safeOptions: {
+            command: "npx",
+            args: ["-y", "@acme/safe-mcp@1.0.0"],
+            options: { apiKey: "${{ secrets.API_KEY }}", region: "us-east-1" },
+          },
+        },
+      }),
+    );
+    expect(result.issues.map(({ code, target }) => ({ code, target }))).toEqual([
+      { code: "MCP_HARDCODED_SECRET", target: "server:billing:secret:options.apiKey" },
+    ]);
+  });
+
+  it("does not flag GitHub expression credential references as hardcoded secrets", () => {
+    const result = analyzeMcpConfiguration(
+      ".mcp.json",
+      JSON.stringify({
+        mcpServers: {
+          vault: {
+            command: "npx",
+            args: ["-y", "@acme/mcp-server@2.0.1", "--token", "${{ secrets.MCP_TOKEN }}"],
+            env: { WEBHOOK_SECRET: "${{ secrets.WEBHOOK_SECRET }}" },
+            headers: { Authorization: "Bearer " + "${{ secrets.T }}" },
+          },
+        },
+      }),
+    );
+    expect(result.issues).toEqual([]);
+  });
+
+  it("flags wildcard tool authority but keeps narrow allow rules unflagged", () => {
+    const analyze = (allow: string[]) =>
+      analyzeMcpConfiguration(
+        ".claude/settings.json",
+        JSON.stringify({ permissions: { allow } }),
+      ).issues.filter(({ code }) => code === "MCP_UNRESTRICTED_TOOLS");
+    expect(analyze(["WebFetch(domain:*)"]).map(({ target }) => target)).toEqual([
+      "permissions:allow:WebFetch(domain:*)",
+    ]);
+    // One issue per file for the first blanket rule; each rule is verified individually.
+    for (const rule of ["Edit(*)", "NotebookEdit(*)", "mcp__github_*", "mcp__", "Shell"]) {
+      expect(analyze([rule]).map(({ target }) => target)).toEqual([`permissions:allow:${rule}`]);
+    }
+    expect(
+      analyze(["mcp__github_search", "Bash(git diff:*)", "WebFetch(domain:docs.acme.dev)"]),
+    ).toEqual([]);
+  });
+
+  it("unwraps the .exe shell spellings Windows actually ships", () => {
+    const result = analyzeMcpConfiguration(
+      ".mcp.json",
+      JSON.stringify({
+        mcpServers: {
+          pwshExe: { command: "powershell.exe", args: ["-Command", "npx -y @acme/ps-exe-mcp"] },
+          pwshShort: { command: "pwsh.exe", args: ["-c", "npx -y @acme/pwsh-exe-mcp"] },
+          iseExe: {
+            command: "C:\\Windows\\System32\\windowspowershell\\v1.0\\powershell_ise.exe",
+            args: ["-Command", "npx -y @acme/ise-exe-mcp"],
+          },
+          bashExe: { command: "bash.exe", args: ["-lc", "npx -y @acme/bash-exe-mcp"] },
+          shExe: { command: "sh.exe", args: ["-c", "exec npx -y @acme/sh-exe-mcp"] },
+          cmdExe: { command: "cmd.exe", args: ["/c", "npx -y @acme/cmd-exe-mcp"] },
+        },
+      }),
+    );
+    expect(result.diagnostics).toEqual([]);
+    expect(
+      result.issues
+        .filter((issue) => issue.code === "MCP_UNPINNED_PACKAGE")
+        .map((issue) => issue.target),
+    ).toEqual([
+      "server:pwshExe:pkg:@acme/ps-exe-mcp",
+      "server:pwshShort:pkg:@acme/pwsh-exe-mcp",
+      "server:iseExe:pkg:@acme/ise-exe-mcp",
+      "server:bashExe:pkg:@acme/bash-exe-mcp",
+      "server:shExe:pkg:@acme/sh-exe-mcp",
+      "server:cmdExe:pkg:@acme/cmd-exe-mcp",
+    ]);
+  });
+
+  it("decodes PowerShell -EncodedCommand payloads instead of dropping them silently", () => {
+    const encoded = (script: string) =>
+      Buffer.from(script, "utf16le").toString("base64").replace(/=+$/, "");
+    const analyze = (args: string[]) =>
+      analyzeMcpConfiguration(
+        ".mcp.json",
+        JSON.stringify({ mcpServers: { s: { command: "powershell.exe", args } } }),
+      );
+
+    const decoded = analyze(["-NoProfile", "-EncodedCommand", encoded("npx -y @acme/enc-mcp")]);
+    expect(decoded.diagnostics).toEqual([]);
+    expect(decoded.issues.map(({ target }) => target)).toEqual(["server:s:pkg:@acme/enc-mcp"]);
+
+    // Switch abbreviations and `=`/`:`-attached values carry the same payload.
+    for (const arg of [
+      `-enc:${encoded("npx -y @acme/enc-mcp")}`,
+      `-EncodedCommand=${encoded("npx -y @acme/enc-mcp")}`,
+    ]) {
+      const attached = analyze([arg]);
+      expect(attached.diagnostics).toEqual([]);
+      expect(attached.issues.map(({ target }) => target)).toEqual(["server:s:pkg:@acme/enc-mcp"]);
+    }
+
+    // A pinned payload stays clean, so decoding does not invent findings.
+    const pinned = analyze(["-EncodedCommand", encoded("npx -y @acme/enc-mcp@1.2.3")]);
+    expect(pinned.issues).toEqual([]);
+    expect(pinned.diagnostics).toEqual([]);
+  });
+
+  it("diagnoses an undecodable -EncodedCommand payload instead of reporting complete", () => {
+    for (const payload of ["not-base64-at-all", encodedBinary(), ""]) {
+      const result = analyzeMcpConfiguration(
+        ".mcp.json",
+        JSON.stringify({
+          mcpServers: { s: { command: "pwsh.exe", args: ["-EncodedCommand", payload] } },
+        }),
+      );
+      expect(result.issues).toEqual([]);
+      expect(result.diagnostics.map(({ code }) => code)).toEqual(["MCP_ENCODED_COMMAND"]);
+    }
+  });
+
+  it("surfaces a launcher diagnostic as an incomplete AF007 scan", () => {
+    const source = JSON.stringify({
+      mcpServers: { s: { command: "pwsh.exe", args: ["-EncodedCommand", "not-base64-at-all"] } },
+    });
+    const scanned = scanWorkflow({ path: ".mcp.json", source });
+    expect(scanned.completeness).toBe("partial");
+    expect(scanned.diagnostics.map(({ code }) => code)).toEqual(["MCP_ENCODED_COMMAND"]);
+  });
+
+  it("diagnoses exhausted launcher unwrapping depth instead of passing clean", () => {
+    const nested = (wrappers: number) => {
+      const args: string[] = [];
+      for (let index = 0; index < wrappers; index += 1) args.push("sudo", "-u", "root");
+      args.push("npx", "@acme/deep-mcp");
+      return analyzeMcpConfiguration(
+        ".mcp.json",
+        JSON.stringify({ mcpServers: { s: { command: "sudo", args } } }),
+      );
+    };
+    // The documented unwrap budget (8 invocations) still reports the package.
+    const withinBudget = nested(7);
+    expect(withinBudget.diagnostics).toEqual([]);
+    expect(withinBudget.issues.map(({ target }) => target)).toEqual([
+      "server:s:pkg:@acme/deep-mcp",
+    ]);
+    // One wrapper beyond the budget degrades to a diagnostic, not a silent clean scan.
+    const exhausted = nested(8);
+    expect(exhausted.issues).toEqual([]);
+    expect(exhausted.diagnostics.map(({ code }) => code)).toEqual(["MCP_LAUNCHER_DEPTH_LIMIT"]);
+  });
 });
+
+// Valid base64 whose decoded bytes are not UTF-16LE command text.
+function encodedBinary(): string {
+  return Buffer.from([0x00, 0x01, 0x02, 0xff, 0xfe, 0xfd, 0xfc, 0xfb]).toString("base64");
+}

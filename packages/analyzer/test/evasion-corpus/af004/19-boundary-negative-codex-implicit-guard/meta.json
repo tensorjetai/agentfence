@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "precision",
+  "description": "NEGATIVE (must NOT fire): codex-action@v1 on issue_comment with no override inputs. Its `Check repository write access` step is unguarded upstream, so the provider guard covers every event. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "silent"
+}

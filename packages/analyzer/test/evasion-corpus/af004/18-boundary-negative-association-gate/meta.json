@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "precision",
+  "description": "NEGATIVE (must NOT fire): static maintainer trust gate on the agent job itself under issue_comment. Recorded as `boundary` because the runner has no negative kind \u2014 a `control` here would exit 1 when the analyzer is right. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "silent"
+}

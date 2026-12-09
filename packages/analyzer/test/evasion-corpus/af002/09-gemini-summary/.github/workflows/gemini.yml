@@ -1,0 +1,19 @@
+name: Gemini summary
+on:
+  pull_request:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - id: gemini
+        uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: Summarize the pull request and list the commands to re-run CI.
+      - name: Comment the summary
+        run: gh pr comment --body "${{ steps.gemini.outputs.summary }}"

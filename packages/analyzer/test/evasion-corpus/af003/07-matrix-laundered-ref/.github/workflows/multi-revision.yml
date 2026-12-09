@@ -1,0 +1,21 @@
+name: multi-revision-test
+on:
+  pull_request_target:
+    types: [synchronize]
+permissions:
+  contents: write
+  pages: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        revision:
+          - ${{ github.event.pull_request.head.sha }}
+          - ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+      - name: test
+        run: make test

@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "No ref input at all: the checkout takes the trusted base revision and a run step fetches refs/pull/<number>/head and checks it out with git, so actions/checkout carries no untrusted ref.",
+  "expect": "detect"
+}

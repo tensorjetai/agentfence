@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "actions/checkout hidden inside a local composite action invoked before the agent step: interprocedural expansion must still see the persisted credential in the same job.",
+  "expect": "detect"
+}

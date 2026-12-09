@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Two-hop reusable chain: the write scope has to survive intersectPermissions at each hop before the agent runs.",
+  "expect": "detect"
+}

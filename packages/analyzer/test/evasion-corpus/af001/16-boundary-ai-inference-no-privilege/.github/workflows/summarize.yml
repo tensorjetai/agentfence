@@ -1,0 +1,12 @@
+name: summarize issue
+on: issues
+permissions: {}
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/ai-inference@v1
+        with:
+          model: gpt-4o
+          token: ${{ github.token }}
+          prompt: ${{ github.event.issue.body }}

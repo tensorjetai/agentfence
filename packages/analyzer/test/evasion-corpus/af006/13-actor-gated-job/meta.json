@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "author_association trust gate on the job (correct for AF004) must not silence AF006: the gate authorises the actor, not the payload text.",
+  "expect": "detect"
+}

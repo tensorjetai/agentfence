@@ -1,0 +1,16 @@
+name: pr-release
+on:
+  pull_request_target:
+    types: [labeled]
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  release:
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/pr-build.yml
+    with:
+      revision: ${{ github.event.pull_request.head.sha }}
+    secrets: inherit

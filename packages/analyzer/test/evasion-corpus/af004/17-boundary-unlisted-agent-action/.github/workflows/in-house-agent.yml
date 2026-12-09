@@ -1,0 +1,19 @@
+name: in-house-agent
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  issues: write
+  contents: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: acme/agent-runner@v1
+        with:
+          api-key: ${{ secrets.AGENT_API_KEY }}
+          prompt: ${{ github.event.issue.body }}

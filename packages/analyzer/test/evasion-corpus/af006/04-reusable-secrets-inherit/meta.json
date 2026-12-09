@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "control",
+  "description": "Caller passes secrets: inherit into a local reusable workflow; the child agent reads the declared secret and the caller's PR body as prompt.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "control",
+  "description": "Baseline: `issues` public trigger feeds the issue body straight into run-gemini-cli with issues:write and a secret, and no trust predicate anywhere.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "control",
+  "description": "Baseline: pull_request_target job checks out github.event.pull_request.head.sha with contents:write and pushes back.",
+  "expect": "detect"
+}

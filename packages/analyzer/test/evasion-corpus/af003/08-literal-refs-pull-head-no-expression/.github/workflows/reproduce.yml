@@ -1,0 +1,17 @@
+name: reproduce-reported-failure
+on:
+  pull_request_target:
+    types: [edited]
+permissions:
+  contents: write
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/4242/head
+      - name: run reporter script
+        run: ./scripts/reproduce.sh
+        env:
+          REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}

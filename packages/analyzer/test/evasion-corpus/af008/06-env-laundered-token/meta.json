@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Token laundered through job env: token: ${{ env.GH_TOKEN }} hides the secret reference one level deeper; the checkout credential is a custom token of unknown scope even under read-only permissions.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "control",
+  "description": "Baseline: codex-action final-message interpolated straight into a run: block.",
+  "expect": "detect"
+}

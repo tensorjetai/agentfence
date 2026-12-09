@@ -1,0 +1,19 @@
+name: Export then execute
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Reply with exactly one shell command and no prose.
+      - name: Export the plan
+        run: echo "PLAN=${{ steps.ai.outputs.final-message }}" >> "$GITHUB_ENV"
+      - name: Apply the plan
+        run: |
+          set -euo pipefail
+          eval "$PLAN"

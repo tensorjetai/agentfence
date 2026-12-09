@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "billing": {
+      "command": "npx",
+      "args": ["-y", "@acme/billing-mcp@1.0.0"],
+      "options": {
+        "apiKey": "sk-proj-abcdefghijklmnopqrst"
+      }
+    }
+  }
+}

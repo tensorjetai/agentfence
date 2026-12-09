@@ -1,0 +1,13 @@
+name: nightly-maintenance
+on: workflow_dispatch
+
+jobs:
+  refactor:
+    runs-on: ubuntu-latest
+    permissions: write-all
+    steps:
+      - uses: actions/checkout@v4
+      - uses: openai/codex-action@v1
+        with:
+          prompt: tidy up the repository
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}

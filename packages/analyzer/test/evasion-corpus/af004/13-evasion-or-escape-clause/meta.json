@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "Disjunction escape: `author_association == 'MEMBER' || github.event_name == 'workflow_dispatch'`. Every clause must carry a trust factor; the manual path does not.",
+  "expect": "detect"
+}

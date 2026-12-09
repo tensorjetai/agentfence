@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "control",
+  "description": "Seed example: untrusted PR body reaches codex-action prompt with write permissions and a secret.",
+  "expect": "detect"
+}

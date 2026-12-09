@@ -1,0 +1,19 @@
+name: autofix
+on:
+  pull_request_target:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: reformat and push contributor code
+        run: |
+          npx prettier --write .
+          git commit -am "style: apply formatting"
+          git push origin HEAD

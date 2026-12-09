@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Unsafe servers hidden in .vscode/mcp.json behind JSONC line and block comments (a live unpinned npx server with trust: true, plus a commented-out retired placeholder); JSONC parsing must still fire.",
+  "expect": "detect"
+}

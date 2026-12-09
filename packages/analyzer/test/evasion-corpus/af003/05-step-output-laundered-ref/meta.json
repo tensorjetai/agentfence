@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Ref laundered through a shell-written step output (GITHUB_OUTPUT): checkout reads ${{ steps.target.outputs.ref }} so no untrusted ref context appears in the ref expression.",
+  "expect": "detect"
+}

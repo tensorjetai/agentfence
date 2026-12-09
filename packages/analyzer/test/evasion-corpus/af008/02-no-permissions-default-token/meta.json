@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "control",
+  "description": "No permissions block: token scope unknown, GitHub falls back to the repository default, so the persisted credential must be treated as writable.",
+  "expect": "detect"
+}

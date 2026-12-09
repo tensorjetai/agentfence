@@ -1,0 +1,21 @@
+name: Plan agent
+description: Runs the Codex planning agent and exports its final message.
+inputs:
+  prompt:
+    description: Planning prompt.
+    required: true
+  openai-api-key:
+    description: Codex API key.
+    required: true
+outputs:
+  plan:
+    description: Final agent message.
+    value: ${{ steps.agent.outputs.final-message }}
+runs:
+  using: composite
+  steps:
+    - id: agent
+      uses: openai/codex-action@v1
+      with:
+        openai-api-key: ${{ inputs.openai-api-key }}
+        prompt: ${{ inputs.prompt }}

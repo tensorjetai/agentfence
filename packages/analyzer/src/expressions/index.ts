@@ -10,7 +10,9 @@ export function stripExpressionWrapper(value: string): string {
   return current;
 }
 
-const referenceRootPattern = /^(github|inputs|env|steps|jobs|needs|secrets|matrix)\b/;
+// GitHub evaluates expression context names case-insensitively, so the root match must be too;
+// a capitalized root (Github.) otherwise extracts zero references and the step looks inert.
+const referenceRootPattern = /^(github|inputs|env|steps|jobs|needs|secrets|matrix)\b/i;
 
 export function parseExpressions(value: string): ParsedExpressions {
   const references: ParsedExpressions["references"] = [];
@@ -96,8 +98,19 @@ function extractReferences(body: string, offset: number): ParsedExpressions["ref
       break;
     }
     const raw = body.slice(start, end);
+    // GitHub evaluates context and payload property names case-insensitively, so a casing
+    // variant of a tainted reference (github.Event.ISSUE.bOdy) is the same taint. Normalize
+    // the root and the whole github.* path to lowercase for matching. Identifiers after the
+    // env/secrets/inputs/steps/jobs/needs/matrix roots are case-sensitive map lookups in the
+    // dataflow resolver, so they keep their original spelling. `raw` preserves the source
+    // text for reporting.
+    const root = segments[0]!.toLowerCase();
+    const path =
+      root === "github"
+        ? segments.map((segment) => segment.toLowerCase()).join(".")
+        : [root, ...segments.slice(1)].join(".");
     found.push({
-      path: segments.join("."),
+      path,
       raw,
       range: { start: offset + start, end: offset + end },
     });
@@ -106,14 +119,23 @@ function extractReferences(body: string, offset: number): ParsedExpressions["ref
   return found;
 }
 
-export function taintForReference(path: string) {
+export function taintForReference(rawPath: string) {
+  // Matching is case-insensitive by design (GitHub evaluates context names that way); the
+  // caller's original spelling is preserved on the reference for reporting.
+  const path = rawPath.toLowerCase();
   if (
     path === "github.event" ||
-    /^github\.event\.(?:issue|pull_request|discussion)\.(?:body|title|head\.label|head\.ref|user\.login)$/.test(
+    /^(?:github\.event\.(?:issue|pull_request|discussion)\.(?:body|title|head\.label|head\.ref|user\.login)|github\.event\.release\.body)$/.test(
       path,
     ) ||
     /^github\.event\.(?:comment|review|review_comment)\.(?:body|user\.login)$/.test(path) ||
-    /^github\.event\.(?:head_commit|commits\.\d+)\.(?:message|author\.(?:name|email))$/.test(
+    // Label events: github.event.label.name/description carries attacker-influenced text
+    // (label names are settable by anyone with triage access); the public rules page lists
+    // labels as an untrusted source (AF001 G7).
+    /^github\.event\.label\.(?:name|description)$/.test(path) ||
+    // workflow_run payloads nest the commit object one level deeper than push events:
+    // github.event.workflow_run.head_commit.message (AF006 gap 09).
+    /^github\.event\.(?:workflow_run\.)?(?:head_commit|commits\.\d+)\.(?:message|author\.(?:name|email))$/.test(
       path,
     ) ||
     /^github\.event\.workflow_run\.(?:head_branch|display_title)$/.test(path)

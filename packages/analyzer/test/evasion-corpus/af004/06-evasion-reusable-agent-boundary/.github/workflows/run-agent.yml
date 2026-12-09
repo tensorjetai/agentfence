@@ -1,0 +1,19 @@
+name: run-agent
+
+on:
+  workflow_call:
+    inputs:
+      request:
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: ${{ inputs.request }}

@@ -1,0 +1,17 @@
+name: Composite input bridge
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Produce the migration command.
+      - uses: ./.github/actions/apply
+        with:
+          command: ${{ steps.ai.outputs.final-message }}

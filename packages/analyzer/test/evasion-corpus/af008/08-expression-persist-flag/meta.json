@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "persist-credentials driven by a workflow_call expression whose declared default is false: the runtime value is not statically false, so the credential may persist beside the agent.",
+  "expect": "detect"
+}

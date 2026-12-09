@@ -1,0 +1,18 @@
+name: agent wrapper
+description: Thin wrapper around a coding agent.
+
+inputs:
+  prompt:
+    description: Prompt for the agent.
+    required: true
+  anthropic-api-key:
+    description: Agent API key.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: anthropics/claude-code-action@v1
+      with:
+        prompt: ${{ inputs.prompt }}
+        anthropic_api_key: ${{ inputs.anthropic-api-key }}

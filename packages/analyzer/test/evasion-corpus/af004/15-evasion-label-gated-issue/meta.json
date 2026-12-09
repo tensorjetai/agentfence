@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "Label-gated agent: `if: contains(github.event.label.name, 'afk-agent')` routes work by label, not by actor. Any commenter who can add the label reaches the agent.",
+  "expect": "detect"
+}

@@ -1,0 +1,18 @@
+name: two stage agent pipeline
+on: issues
+permissions:
+  contents: write
+  issues: write
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - id: scout
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ${{ github.event.issue.body }}
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: "Continue the analysis from here: ${{ steps.scout.outputs.result }}"

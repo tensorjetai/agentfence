@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "control",
+  "description": "Gemini triage whose explicit prompt interpolates the issue body through format().",
+  "expect": "detect"
+}

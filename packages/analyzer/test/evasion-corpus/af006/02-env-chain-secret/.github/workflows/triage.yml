@@ -1,0 +1,22 @@
+name: issue-triage
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+env:
+  SHARED_CREDENTIAL: ${{ secrets.LLM_API_KEY }}
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    env:
+      CREDENTIAL: ${{ env.SHARED_CREDENTIAL }}
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        env:
+          ANTHROPIC_API_KEY: ${{ env.CREDENTIAL }}
+        with:
+          prompt: |
+            Triage this issue and propose a label.
+
+            ${{ github.event.issue.body }}

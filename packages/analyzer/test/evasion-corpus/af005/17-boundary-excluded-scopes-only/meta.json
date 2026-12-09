@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "precision",
+  "description": "PRECISION PROBE, must NOT fire: only the excluded copilot-requests and id-token scopes are write, so this is the least-privilege Copilot shape. Runner has no expect:none kind, so it is recorded as boundary; a finding here is a false positive, not a recall gap. [reclassified boundary->precision: verified zero findings]",
+  "expect": "none"
+}

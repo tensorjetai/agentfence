@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "sk- style API key embedded in a server's non-standard options field; credential scan only covers env, headers, args, url, serverUrl.",
+  "expect": "detect"
+}

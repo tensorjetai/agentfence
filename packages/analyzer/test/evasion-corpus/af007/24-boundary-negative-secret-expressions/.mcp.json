@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "vault": {
+      "command": "npx",
+      "args": ["-y", "@acme/mcp-server@2.0.1", "--token", "${{ secrets.MCP_TOKEN }}"],
+      "env": {
+        "WEBHOOK_SECRET": "${{ secrets.WEBHOOK_SECRET }}"
+      }
+    }
+  }
+}

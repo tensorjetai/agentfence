@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output laundered through a step env: binding and consumed as the shell variable $PLAN, not ${{ env.PLAN }}.",
+  "expect": "detect"
+}

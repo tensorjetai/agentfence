@@ -1,0 +1,17 @@
+name: autofix
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: ${{ github.event.issue.title }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

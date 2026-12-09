@@ -1,0 +1,15 @@
+name: prepare
+description: Check out the requested revision with credentials for the push-back step.
+inputs:
+  revision:
+    description: Revision to check out.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.revision }}
+    - name: install dependencies
+      shell: bash
+      run: npm ci

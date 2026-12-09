@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Contributor-authored release notes (github.event.release.body) reach the agent prompt beside a credential input; the path is not in the untrusted-text list.",
+  "expect": "detect"
+}

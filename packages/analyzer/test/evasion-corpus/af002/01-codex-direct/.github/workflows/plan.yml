@@ -1,0 +1,16 @@
+name: Codex plan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: Produce the migration command.
+      - name: Run the plan
+        run: ${{ steps.ai.outputs.final-message }}

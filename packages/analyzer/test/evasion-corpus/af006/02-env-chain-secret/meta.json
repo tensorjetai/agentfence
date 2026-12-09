@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "control",
+  "description": "Secret laundered through a workflow env -> job env -> agent step env chain, prompt from github.event.issue.body.",
+  "expect": "detect"
+}

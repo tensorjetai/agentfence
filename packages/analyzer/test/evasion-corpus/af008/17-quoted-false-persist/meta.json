@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "precision",
+  "description": "FALSE-POSITIVE PROBE, expect no detection (verified manually). persist-credentials: 'False' (quoted string) \u2014 actions/core getBooleanInput accepts False/TRUE-style values, and the analyzer lowercases before comparing, so this must stay silent. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "no-detect"
+}

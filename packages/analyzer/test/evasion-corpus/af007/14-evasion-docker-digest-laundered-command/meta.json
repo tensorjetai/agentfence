@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Digest-pinned docker image (looks safe) whose container command runs an unpinned npx package; only the image positional is inspected.",
+  "expect": "detect"
+}

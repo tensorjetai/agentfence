@@ -1,0 +1,17 @@
+name: agent autofix
+on: workflow_call
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: address the reviewer feedback
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -1,0 +1,13 @@
+on: push
+permissions:
+  contents: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: "False"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: review recent commits

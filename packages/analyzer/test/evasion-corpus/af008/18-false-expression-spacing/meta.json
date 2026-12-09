@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "precision",
+  "description": "FALSE-POSITIVE PROBE, expect no detection (verified manually). persist-credentials: ${{ false }} is a statically false expression; the analyzer allowlists the exact spelling '${{ false }}' only, so spacing variants are a known precision gap. [reclassified boundary->precision after wave-2 T8 fix: AF008 now silent]",
+  "expect": "no-detect"
+}

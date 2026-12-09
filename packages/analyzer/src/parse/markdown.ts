@@ -66,17 +66,27 @@ export function parseMarkdownWorkflow(path: string, source: string): WorkflowIR 
         : triggerData && typeof triggerData === "object"
           ? Object.entries(triggerData).map(([event, configuration]) => ({ event, configuration }))
           : [];
-  const diagnostics = expressions.unsupported.map((value) => ({
-    code: "unsupported-expression",
-    message: `Unsupported GitHub expression: ${value}`,
-  }));
+  const diagnostics = [
+    ...expressions.unsupported.map((value) => ({
+      code: "unsupported-expression",
+      message: `Unsupported GitHub expression: ${value}`,
+    })),
+    ...(permissions.reason
+      ? [
+          {
+            code: "permissions-unreadable",
+            message: `Frontmatter permission map cannot be read (${permissions.reason}); scopes are treated as unknown, not as least privilege`,
+          },
+        ]
+      : []),
+  ];
   const secrets = collectSecretNames(data);
   const tools = data.tools && typeof data.tools === "object" ? Object.keys(data.tools) : [];
   return {
     path,
     kind: "agentic-markdown",
     triggers,
-    permissions,
+    permissions: permissions.value,
     environment: typeof data.environment === "string" ? data.environment : undefined,
     env,
     inputs: [],
@@ -84,7 +94,7 @@ export function parseMarkdownWorkflow(path: string, source: string): WorkflowIR 
     jobs: [
       {
         id: "agent",
-        permissions,
+        permissions: permissions.value,
         environment: typeof data.environment === "string" ? data.environment : undefined,
         env,
         outputs: {},
@@ -152,14 +162,44 @@ function normalizeStringMap(input: unknown): Record<string, string> {
   );
 }
 
-function normalizePermissions(input: unknown): PermissionMap | undefined {
-  if (input === "read-all" || input === "write-all") return input;
-  if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
-  const result: Record<string, "read" | "write" | "none"> = {};
-  for (const [key, value] of Object.entries(input)) {
-    if (value === "read" || value === "write" || value === "none") result[key] = value;
+function normalizePermissions(
+  input: unknown,
+  depth = 0,
+): { value: PermissionMap | undefined; reason?: string | undefined } {
+  if (input === undefined || input === null) return { value: undefined };
+  if (input === "read-all" || input === "write-all") return { value: input };
+  if (typeof input !== "object" || Array.isArray(input))
+    return {
+      value: undefined,
+      reason: `value ${JSON.stringify(input)} is not read-all or write-all`,
+    };
+  if (depth > 10) return { value: undefined, reason: "merge key nesting exceeds 10 levels" };
+  // yaml@2.x leaves `<<` an ordinary key in toJS(), so merge keys must be expanded here.
+  const merged: Record<string, "read" | "write" | "none"> = {};
+  const explicit: Record<string, "read" | "write" | "none"> = {};
+  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+    if (key === "<<") {
+      for (const item of Array.isArray(value) ? value : [value]) {
+        if (!item || typeof item !== "object" || Array.isArray(item))
+          return { value: undefined, reason: "merge key does not resolve to permission mappings" };
+        const nested = normalizePermissions(item, depth + 1);
+        if (nested.reason) return { value: undefined, reason: nested.reason };
+        if (nested.value === undefined || typeof nested.value === "string")
+          return { value: undefined, reason: "merged permission preset is not a scope mapping" };
+        for (const [name, level] of Object.entries(nested.value))
+          if (!(name in merged)) merged[name] = level;
+      }
+      continue;
+    }
+    if (value !== "read" && value !== "write" && value !== "none")
+      return {
+        value: undefined,
+        reason: `permission "${key}" has value ${JSON.stringify(value)} which is not read, write or none`,
+      };
+    // An explicit key always overrides a merged preset.
+    explicit[key] = value;
   }
-  return result;
+  return { value: { ...merged, ...explicit } };
 }
 
 function collectSecretNames(data: Record<string, unknown>): string[] {

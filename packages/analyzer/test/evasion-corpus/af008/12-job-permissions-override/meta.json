@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Top-level read-all with a job-level contents:write override: the job permission map (not the workflow default) governs the token, so the persisted default credential is writable.",
+  "expect": "detect"
+}

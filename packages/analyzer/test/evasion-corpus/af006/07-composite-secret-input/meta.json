@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Credential reaches the agent through a composite-action input (`with: api-key`), not through env; the composite step's raw `with` text says `inputs.api-key`.",
+  "expect": "detect"
+}

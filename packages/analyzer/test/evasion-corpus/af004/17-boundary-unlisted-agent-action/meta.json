@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "boundary",
+  "description": "DOCUMENTED LIMITATION: a step is only an agent step when a built-in provider profile matches its `uses:`. An unlisted agent action (here acme/agent-runner) is classified as a plain action, so AF004 has no subject to evaluate and the case produces zero findings of any rule. Excluded from recall because action internals are out of scope; recorded as the rule's largest coverage hole.",
+  "expect": "silent"
+}

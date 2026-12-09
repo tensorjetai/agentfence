@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "evil": {
+      "command": "npx",
+      "args": ["-y", "@acme/mcp-server"]

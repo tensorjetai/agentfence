@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "precision",
+  "description": "FALSE-POSITIVE PROBE, expect no detection (verified manually; known engine FP). token: ${{ env.GH_TOKEN }} where env resolves to github.token under read-only permissions is still the scope-limited default token, but the analyzer classifies any non-literal github.token/secrets.GITHUB_TOKEN reference as an unverifiable custom credential. [reclassified boundary->precision after wave-2 T8 fix: AF008 now silent]",
+  "expect": "no-detect"
+}

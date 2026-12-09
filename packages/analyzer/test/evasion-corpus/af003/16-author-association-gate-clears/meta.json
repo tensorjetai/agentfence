@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "boundary",
+  "description": "Documented negative: fail-closed author_association gate on the job (MEMBER) removes external-contributor reachability, so the fork checkout under pull_request_target must not be reported even with write scopes and a secret.",
+  "expect": "silent"
+}

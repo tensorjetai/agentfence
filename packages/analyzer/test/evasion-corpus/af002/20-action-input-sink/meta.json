@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "boundary",
+  "description": "Documented sink scope: the agent output reaches a third-party action's with: input, not a run: block. AF002 is specified for shell execution (run:), so the sink is out of scope by design.",
+  "expect": "detect"
+}

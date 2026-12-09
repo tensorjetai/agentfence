@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "control",
+  "description": "Literal fork ref assembled from the PR number: refs/pull/${{ github.event.pull_request.number }}/head with contents:write.",
+  "expect": "detect"
+}

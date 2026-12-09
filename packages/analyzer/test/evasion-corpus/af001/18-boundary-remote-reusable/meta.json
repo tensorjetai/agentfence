@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "boundary",
+  "description": "Comment body handed to a remote reusable workflow: callee is not resolved, so no agent step is visible in the caller. Expected: no finding.",
+  "expect": "no-detect"
+}

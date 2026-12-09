@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Both pull_request and pull_request_target on the same workflow and job: the same job is dangerous only on the privileged run, and the ordinary trigger must not mask it.",
+  "expect": "detect"
+}

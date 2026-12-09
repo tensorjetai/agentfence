@@ -1,0 +1,18 @@
+name: triage-agent
+description: Wraps the triage agent so several workflows can reuse the same prompt contract.
+
+inputs:
+  request:
+    description: Issue title to triage
+    required: true
+  api-key:
+    description: Provider credential
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: google-github-actions/run-gemini-cli@v0
+      with:
+        gemini-api-key: ${{ inputs.api-key }}
+        prompt: ${{ inputs.request }}

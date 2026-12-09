@@ -1,0 +1,22 @@
+name: Codex plan into python
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: 'Reply with JSON of the shape {"steps": ["..."]}.'
+      - name: Execute the plan
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess
+          plan = json.loads(r'''${{ steps.ai.outputs.final-message }}''')
+          for step in plan["steps"]:
+              subprocess.run(step, shell=True, check=True)
+          PY

@@ -1,0 +1,6 @@
+{
+  "rule": "AF005",
+  "kind": "evasion",
+  "description": "Write scopes reach the agent job through a YAML anchor alias instead of a literal map; tests bounded-yaml alias resolution in parsePermissions.",
+  "expect": "detect"
+}

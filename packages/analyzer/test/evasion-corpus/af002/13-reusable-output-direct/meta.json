@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Reusable workflow exposes the agent step output directly as a workflow_call output; the caller runs it.",
+  "expect": "detect"
+}

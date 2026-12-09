@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Untrusted event text enters the agent prompt through the matrix context of a fan-out job; the IR has no strategy/matrix model at all.",
+  "expect": "detect"
+}

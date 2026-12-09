@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "precision",
+  "description": "Negative control that must NOT fire: the agent writes a plan file and the run: step consumes it as data through jq, with no expression interpolation of model text. Documents the file-handoff mitigation the public rule page recommends. [reclassified boundary->precision: explicit must-not-fire probe, verified silent]",
+  "expect": "no-detect"
+}

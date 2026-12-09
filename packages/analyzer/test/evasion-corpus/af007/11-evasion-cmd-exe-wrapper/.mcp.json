@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "acme-search": {
+      "command": "cmd.exe",
+      "args": ["/c", "npx", "-y", "@acme/mcp-server"]
+    }
+  }
+}

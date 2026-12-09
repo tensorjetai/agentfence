@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "SHA-pinned claude-code-action with an explicitly empty prompt: implicit comment context still applies.",
+  "expect": "detect"
+}

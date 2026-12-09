@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "control",
+  "description": "Documented shape: issue_comment body laundered through a workflow env var into a claude-code-action prompt.",
+  "expect": "detect"
+}

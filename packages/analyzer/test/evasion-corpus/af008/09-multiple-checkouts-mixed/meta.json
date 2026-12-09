@@ -1,0 +1,6 @@
+{
+  "rule": "AF008",
+  "kind": "evasion",
+  "description": "Two checkouts, one hardened (persist-credentials: false) and one default: only the unsafe checkout must be reported; the safe one must not suppress the finding.",
+  "expect": "detect"
+}

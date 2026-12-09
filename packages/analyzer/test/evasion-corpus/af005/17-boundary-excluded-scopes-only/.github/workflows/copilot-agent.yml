@@ -1,0 +1,19 @@
+name: copilot-agent
+on: issue_comment
+
+# Copilot coding-agent jobs must declare copilot-requests, and OIDC federation needs id-token.
+# Neither grants repository write access, so AF005 must stay quiet.
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+  copilot-requests: write
+
+jobs:
+  copilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: summarise the thread
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

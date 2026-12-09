@@ -1,0 +1,15 @@
+name: Dump agent outputs
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - id: ai
+        uses: openai/codex-action@v1
+        with:
+          prompt: Produce the migration command.
+      - name: Archive the outputs
+        run: echo '${{ toJSON(steps.ai.outputs) }}' > agent-outputs.json && cat agent-outputs.json

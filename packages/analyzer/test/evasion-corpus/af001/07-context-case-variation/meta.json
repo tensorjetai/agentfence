@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "GitHub expression context names are case-insensitive; mixed-case github.Event.ISSUE.bOdy evades the taint matcher.",
+  "expect": "detect"
+}

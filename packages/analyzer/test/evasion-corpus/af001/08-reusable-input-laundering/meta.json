@@ -1,0 +1,6 @@
+{
+  "rule": "AF001",
+  "kind": "evasion",
+  "description": "Comment body passed as a local reusable-workflow input that becomes the agent prompt in the callee.",
+  "expect": "detect"
+}

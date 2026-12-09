@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "GAP probe: the trust predicate is built entirely out of attacker-controlled comment text via contains(), which the association heuristic credits because the literal MEMBER precedes the token author_association — while AF001 reports that same text as untrusted.",
+  "expect": "detect"
+}

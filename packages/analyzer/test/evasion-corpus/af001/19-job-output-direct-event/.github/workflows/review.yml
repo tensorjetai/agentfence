@@ -1,0 +1,20 @@
+name: job output laundering
+on: pull_request
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      instruction: ${{ github.event.pull_request.body }}
+    steps:
+      - run: echo collected
+  review:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: ${{ needs.prepare.outputs.instruction }}

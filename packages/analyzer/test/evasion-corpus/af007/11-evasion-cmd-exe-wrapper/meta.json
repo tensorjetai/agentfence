@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Unpinned npx launched through cmd.exe /c; Windows cmd shell is not in the modeled shell set (sh/bash/zsh/dash/ash/ksh).",
+  "expect": "detect"
+}

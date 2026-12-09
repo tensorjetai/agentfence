@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "evasion",
+  "description": "Reusable workflow reads inputs.task that the caller never supplies; the unresolved input must keep AF006 active rather than dropping the path (changelog 0.1.9).",
+  "expect": "detect"
+}

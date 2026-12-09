@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "Unpinned npx hidden behind env -S (split-string); probes env-wrapper unwrapping.",
+  "expect": "detect"
+}

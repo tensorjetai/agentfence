@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "control",
+  "description": "Baseline on a pull request: anthropics/claude-code-base-action@v1 has no upstream write-actor check, so the public trigger is ungated.",
+  "expect": "detect"
+}

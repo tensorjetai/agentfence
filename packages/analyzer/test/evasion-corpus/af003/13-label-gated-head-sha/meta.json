@@ -1,0 +1,6 @@
+{
+  "rule": "AF003",
+  "kind": "evasion",
+  "description": "Job gated on a PR label rather than an actor: contains(github.event.pull_request.labels.*.name, 'ok-to-test') is not a fail-closed actor gate, so the fork checkout must still be reported. Also exercises the unsupported-expression (*) completeness path.",
+  "expect": "detect"
+}

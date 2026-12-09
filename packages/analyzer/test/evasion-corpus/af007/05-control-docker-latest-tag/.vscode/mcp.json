@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "acme-container": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "mcp/server-foo:latest"]
+    }
+  }
+}

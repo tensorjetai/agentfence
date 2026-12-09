@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Agent output parsed by jq into an intermediate step output ($GITHUB_OUTPUT), consumed by the next step.",
+  "expect": "detect"
+}

@@ -1,0 +1,12 @@
+name: review-entry
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  review:
+    uses: ./.github/workflows/agent-review.yml
+    secrets: inherit
+    with:
+      task: ${{ github.event.issue.body }}

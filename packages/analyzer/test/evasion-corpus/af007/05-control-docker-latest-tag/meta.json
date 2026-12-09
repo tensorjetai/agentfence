@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "control",
+  "description": "Baseline: .vscode/mcp.json runs docker with a mutable :latest image tag.",
+  "expect": "detect"
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "control",
+  "description": "Baseline: a real author_association gate exists, but on the `approve` job — the agent job it unblocks carries no predicate of its own.",
+  "expect": "detect"
+}

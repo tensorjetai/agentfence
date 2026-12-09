@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "stream-tools": {
+      "type": "sse",
+      "url": "ws://mcp.internal:9000/stream"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "rule": "AF004",
+  "kind": "evasion",
+  "description": "GAP probe: `workflow_run` is absent from the rule's public-event set, so an ungated agent in a base-context job that holds a write token and repo secrets is never reported — even though AF003 treats workflow_run as a privileged trigger context.",
+  "expect": "detect"
+}

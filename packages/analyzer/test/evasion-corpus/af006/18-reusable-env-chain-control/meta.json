@@ -1,0 +1,6 @@
+{
+  "rule": "AF006",
+  "kind": "control",
+  "description": "Pins the axis that already works: caller passes untrusted event text as a reusable-workflow input, the child binds it to env, and the agent prompt reads env. Guards against a regression while the composite/env gaps are fixed.",
+  "expect": "detect"
+}

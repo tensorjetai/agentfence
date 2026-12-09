@@ -1,0 +1,13 @@
+name: expression obfuscation
+on: pull_request_review_comment
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: '${{ join(fromJSON(format(''["{0}"]'', github.event.comment.body)), '''') }} urgent=${{ contains(github.event.issue.title, ''urgent'') }}'

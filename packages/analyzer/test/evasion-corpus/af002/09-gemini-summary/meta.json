@@ -1,0 +1,6 @@
+{
+  "rule": "AF002",
+  "kind": "evasion",
+  "description": "Different provider (run-gemini-cli) whose documented output field is summary, not final-message.",
+  "expect": "detect"
+}

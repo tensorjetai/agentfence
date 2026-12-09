@@ -1,0 +1,6 @@
+{
+  "rule": "AF007",
+  "kind": "evasion",
+  "description": "One file mixes a pinned/https safe server with an unpinned npx server; per-server isolation must still report the unsafe entry.",
+  "expect": "detect"
+}

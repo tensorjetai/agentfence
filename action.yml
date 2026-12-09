@@ -42,7 +42,7 @@ runs:
       run: |
         # Published npm CLI, pinned. Bump together with releases:
         #   pnpm version:bump <semver>  (scripts/bump-version.mjs rewrites this pin)
-        cli="agentfence-cli@0.1.10"
+        cli="agentfence-cli@0.2.0"
         report="$RUNNER_TEMP/agentfence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sarif"
         text_report="$RUNNER_TEMP/agentfence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.txt"
         status=0

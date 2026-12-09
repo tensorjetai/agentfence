@@ -2,7 +2,7 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-09
 
 Depth-hardening wave driven by the 161-case evasion corpus (`pnpm test:evasion`): per-rule
 recall moved from 56/94 to 84/94 with controls and precision gates held at 100%, and zero

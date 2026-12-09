@@ -367,6 +367,11 @@ const explanations: Record<RuleId, string> = {
   AF008: "actions/checkout persists the workflow credential to disk, where later code can read it.",
 };
 
+/** Short one-line explanation for a rule, shared with CLI and SARIF output. */
+export function ruleExplanation(ruleId: RuleId): string {
+  return explanations[ruleId];
+}
+
 function effectivePermissions(
   top: PermissionMap | undefined,
   job: PermissionMap | undefined,

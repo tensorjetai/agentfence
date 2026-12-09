@@ -1,10 +1,10 @@
 # Local scanner and Action usage
 
-AgentFence scans workflows and MCP configurations locally with zero network egress during analysis. The standalone Apache-2.0 CLI (`agentfence-cli` and `@tensorjetai/agentfence` v0.1.9) is published on npm, and this repository provides the composite GitHub Action (`action.yml`).
+AgentFence scans workflows and MCP configurations locally with zero network egress during analysis. The standalone Apache-2.0 CLI (`agentfence-cli` and `@tensorjetai/agentfence` v0.1.10) is published on npm, and this repository provides the composite GitHub Action (`action.yml`).
 
 ## CLI
 
-Run directly from npm in any repository (Node.js 22+, zero install required):
+Run directly from npm in any repository (Node.js 22.12+, zero install required):
 
 ```bash
 npx agentfence-cli --format text .
@@ -31,7 +31,7 @@ Exit codes are `0` for a complete scan with no blocking findings, `1` when a fin
 
 ## Local GitHub Action
 
-The root `action.yml` builds the scanner from its own checkout and produces a local SARIF file. It does not upload the report or request repository write permissions. Dependency installation uses network access; source analysis is local. When evaluating the action from a separate checkout, keep that scanner checkout pinned to a reviewed commit SHA.
+The root `action.yml` runs the published `agentfence-cli` (pinned to a release) on the runner, writes SARIF to a local file, and prints human-readable findings to the job summary. It does not upload the report or request repository write permissions. The default is report-first: the job stays green and findings are shown; set `fail-on-findings: "true"` to gate.
 
 ```yaml
 permissions:
@@ -41,17 +41,16 @@ steps:
   - uses: actions/checkout@v5
     with:
       persist-credentials: false
-  # Place a reviewed AgentFence checkout at .agentfence-tool first.
-  - uses: ./.agentfence-tool
-    id: agentfence
-    continue-on-error: true
-    with:
-      path: .
-  # Inspect steps.agentfence.outputs.exit-code and sarif-file here.
-  # Choose explicitly whether to upload SARIF or fail the job.
+  - name: AgentFence scan
+    uses: tensorjetai/agentfence@v0.1.10
+    # with:
+    #   path: .
+    #   fail-on-findings: "true"   # opt in to blocking
 ```
 
-`continue-on-error` allows a later step to process a report when findings or incomplete analysis produce a failing exit code. Remove it if you want the scan step to fail the job immediately. Uploading SARIF is a separate choice and may require GitHub Code Security access for private repositories and additional workflow permissions.
+The action fetches the pinned CLI from npm at run time; source analysis itself is local. Supply-chain-sensitive repositories can pin the action to a reviewed commit SHA (`uses: tensorjetai/agentfence@<sha>`) or vendor a reviewed checkout and reference it with `uses: ./.agentfence-tool` — the vendored form keeps the CLI off the network entirely but requires you to review and update the checkout yourself.
+
+Use `continue-on-error: true` when a later step should process the report despite a failing exit code. Uploading SARIF is a separate choice (for example `github/codeql-action/upload-sarif`) and may require GitHub Code Security access for private repositories and additional workflow permissions.
 
 ## Analysis boundaries
 

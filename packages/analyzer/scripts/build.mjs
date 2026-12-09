@@ -12,7 +12,10 @@ const bundleOptions = {
   platform: "node",
   mainFields: ["module", "main"],
   format: "esm",
-  target: "node22",
+  // Conservative syntax target: the Node-version guard in cli-entry.ts must parse on
+  // runtimes older than the supported 22.12+ so it can explain the requirement
+  // instead of failing with a SyntaxError.
+  target: "node18",
   minify: true,
   banner: {
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",

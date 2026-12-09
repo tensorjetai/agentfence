@@ -2,6 +2,30 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.10] - 2026-12-09
+
+### Changed
+
+- **The composite action is report-first and no longer builds from source.** It runs the
+  published `agentfence-cli@0.1.10` via `npx`, writes findings to the job summary and logs,
+  and exits 0 unless the new `fail-on-findings` input is set to `"true"`. A repository's
+  first action run reports instead of blocking. `pnpm version:bump` now keeps the action's
+  CLI pin in lockstep with the package version.
+- **The CLI defaults to `--format text`.** Bare `npx agentfence-cli` prints a short usage
+  hint with the one command that produces a first finding, instead of dumping JSON or
+  silently scanning.
+- Text findings and SARIF `tool.driver.rules[]` now link every rule to
+  <https://agentfence.tensorjetai.com/rules/> — SARIF gains `helpUri`, `shortDescription`,
+  `fullDescription`, and `defaultConfiguration` so the GitHub code-scanning UI stops
+  showing bare rule IDs.
+
+### Added
+
+- Node.js version guard: runtimes older than 22.12 exit with an upgrade message (exit code
+  `78`) instead of a parse error. The bundle now targets Node 18 syntax so the guard itself
+  parses on older runtimes.
+- `engines` reconciled to `>=22.12` across packages and docs.
+
 ## [0.1.9]
 
 - Keep AF004 active when a Claude action uses an input that allows bots to bypass its write-access check.

@@ -40,7 +40,7 @@ runs:
         prompt: \${{ inputs.message }}
 `,
     );
-    const result = await runCli([], root);
+    const result = await runCli(["--format", "json"], root);
     const report = JSON.parse(result.output);
     expect(report.findings).toEqual(
       expect.arrayContaining([
@@ -66,7 +66,7 @@ it("discovers MCP configuration and emits AF007 through the CLI", async () => {
       join(root, ".mcp.json"),
       JSON.stringify({ mcpServers: { db: { command: "npx", args: ["db-server"] } } }),
     );
-    const report = await runCli([], root);
+    const report = await runCli(["--format", "json"], root);
     expect(report.exitCode).toBe(1);
     expect(JSON.parse(report.output).findings[0]).toMatchObject({
       ruleId: "AF007",
@@ -76,7 +76,7 @@ it("discovers MCP configuration and emits AF007 through the CLI", async () => {
       join(root, ".agentfence.yml"),
       "version: 1\nsuppressions:\n  - rule: AF007\n    path: .mcp.json\n    reason: Reviewed launch configuration for this evaluation.\n",
     );
-    const suppressed = await runCli([], root);
+    const suppressed = await runCli(["--format", "json"], root);
     expect(suppressed.exitCode).toBe(0);
     expect(JSON.parse(suppressed.output).findings).toEqual([]);
   } finally {

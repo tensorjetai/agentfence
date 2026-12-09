@@ -33,6 +33,30 @@ Exit codes: `0` for completed analysis with no unsuppressed findings, `1` for un
 
 ---
 
+## GitHub Action (CI)
+
+Add AgentFence to any workflow — it reports findings in the job summary and fails the job only when you opt in:
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  agent-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: AgentFence scan
+        uses: tensorjetai/agentfence@v0.1.10
+        # Reports by default. Add `fail-on-findings: "true"` to gate the job.
+```
+
+The action runs the published `agentfence-cli` on the runner; your source code is never uploaded. Pin to a release tag (`@v0.1.10`) or a commit SHA for supply-chain-sensitive repositories. See [local scanner and Action usage](docs/local-scanner.md).
+
+---
+
 ## Why Naive Workflow Scans Miss Agent Risks
 
 - **`env:` & Step-Output Indirection (`AF001`, `AF002`):** Untrusted event fields (`issue.body`, `pull_request.body`, comments) pass through intermediate `env:` bindings or `steps.<id>.outputs.*` before hitting an agent prompt or shell `run:` step.

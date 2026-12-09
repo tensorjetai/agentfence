@@ -4,6 +4,7 @@ import { lstat, open, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { parsePolicy } from "@agentfence/policy";
 import { resolveReusableWorkflows } from "./reusable/index.js";
+import { ruleExplanation } from "./rules/index.js";
 import { scanPreparedWorkflow, scanWorkflow } from "./scan.js";
 import type { Finding, Severity, WorkflowIR } from "./ir/types.js";
 import { prepareWorkflowDependencies } from "./prepare.js";
@@ -14,7 +15,63 @@ const MAX_INPUT_BYTES = 1_000_000;
 const MAX_REPOSITORY_BYTES = 10_000_000;
 const MAX_PREPARED_WORKFLOWS = 2_000;
 const POLICY_PATH = ".agentfence.yml";
-const SCANNER_VERSION = "0.1.9";
+const SCANNER_VERSION = "0.1.10";
+const RULES_PAGE_URL = "https://agentfence.tensorjetai.com/rules/";
+
+/** Printed by the binary when invoked with no arguments, instead of scanning. */
+export const USAGE_HINT = `AgentFence — guardrails for AI agents running in GitHub Actions.
+
+Scan this repository for prompt-injection and prompt-to-script paths:
+  npx agentfence-cli --format text .
+
+Rule reference (AF001–AF008): ${RULES_PAGE_URL}
+`;
+
+/** SARIF rule metadata: level + full description per rule, linked to the rules page. */
+const RULE_SARIF_DOCS: Record<string, { level: "error" | "warning"; full: string }> = {
+  AF001: {
+    level: "error",
+    full: "Untrusted event or repository data (issue, pull-request, or comment bodies) reaches a privileged agent prompt, including paths laundered through env: bindings or step outputs. Add a trust gate and split read and write jobs.",
+  },
+  AF002: {
+    level: "error",
+    full: "Free-form agent output is interpolated into shell execution (run: steps), turning model text into executable commands. Validate structured output and map allowlisted commands.",
+  },
+  AF003: {
+    level: "error",
+    full: "A contributor-controlled checkout ref runs in a privileged job (pull_request_target or workflow_run) without an actor gate, with write scopes or secrets available. Analyze the base revision in an unprivileged job.",
+  },
+  AF004: {
+    level: "error",
+    full: "A public event trigger can start a privileged agent without a static trust gate. Provider overrides that allow non-writers or bots keep the finding active. Add a fail-closed trust predicate.",
+  },
+  AF005: {
+    level: "error",
+    full: "An agent job receives broader repository write permissions than least privilege requires. Grant only the permissions the job needs.",
+  },
+  AF006: {
+    level: "error",
+    full: "Secrets are available where attacker-controlled data can influence agent behavior. Move credential use to a separate approved stage.",
+  },
+  AF007: {
+    level: "warning",
+    full: "MCP or agent configuration runs unpinned server packages or images, cleartext endpoints, embedded credentials, or grants broad tool approvals. Pin reviewed packages, use HTTPS, and narrow approvals.",
+  },
+  AF008: {
+    level: "error",
+    full: "actions/checkout persists the workflow credential to disk where later code can read it. Set persist-credentials: false and pass only the scoped credential each step needs.",
+  },
+};
+
+function sarifRuleMetadata(): Array<Record<string, unknown>> {
+  return Object.entries(RULE_SARIF_DOCS).map(([id, doc]) => ({
+    id,
+    shortDescription: { text: ruleExplanation(id as Parameters<typeof ruleExplanation>[0]) },
+    fullDescription: { text: doc.full },
+    helpUri: `${RULES_PAGE_URL}#${id.toLowerCase()}`,
+    defaultConfiguration: { level: doc.level },
+  }));
+}
 
 const severityRank: Record<Severity, number> = {
   low: 0,
@@ -57,10 +114,14 @@ export async function runCli(
     return {
       exitCode: 0,
       output:
-        "Usage: agentfence [--format json|sarif|text] [path ...]\nDefaults to discovering workflows under .github/workflows.\n",
+        "Usage: agentfence [--format text|sarif|json] [path ...]\n" +
+        "Scans GitHub Actions workflows, agent configs, and MCP files for\n" +
+        "prompt-injection paths (AF001–AF008). Default format: text.\n" +
+        "Without paths, discovers workflows under .github/workflows.\n" +
+        `Docs: ${RULES_PAGE_URL}\n`,
     };
   }
-  let format = "json";
+  let format = "text";
   const paths: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
@@ -394,7 +455,14 @@ export function formatScanSarif(
       $schema: "https://json.schemastore.org/sarif-2.1.0.json",
       runs: [
         {
-          tool: { driver: { name: "AgentFence", version: SCANNER_VERSION } },
+          tool: {
+            driver: {
+              name: "AgentFence",
+              version: SCANNER_VERSION,
+              informationUri: "https://agentfence.tensorjetai.com/",
+              rules: sarifRuleMetadata(),
+            },
+          },
           results: report.findings.map((finding) => ({
             ruleId: finding.ruleId,
             level: ["critical", "high"].includes(finding.severity) ? "error" : "warning",
@@ -456,6 +524,7 @@ function renderTextReport(findings: Finding[], diagnostics: Diagnostic[]): strin
       `[${finding.severity.toUpperCase()}] ${finding.ruleId} ${terminalSafe(finding.path)}:${finding.range.start.line}:${finding.range.start.column} — ${terminalSafe(finding.explanation)}`,
       `Source: ${terminalSafe(finding.source)} -> Sink: ${terminalSafe(finding.sink)}`,
       `Remediation: ${terminalSafe(finding.remediation)}`,
+      `Docs: ${RULES_PAGE_URL}#${finding.ruleId.toLowerCase()}`,
     );
   }
   for (const diagnostic of diagnostics) {

@@ -43,5 +43,28 @@ await replaceExact(
   /`@tensorjetai\/agentfence` v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/,
   `\`@tensorjetai/agentfence\` v${version}`,
 );
+await replaceExact(
+  "docs/local-scanner.md",
+  /uses: tensorjetai\/agentfence@v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g,
+  `uses: tensorjetai/agentfence@v${version}`,
+);
+await replaceExact(
+  "README.md",
+  /uses: tensorjetai\/agentfence@v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g,
+  `uses: tensorjetai/agentfence@v${version}`,
+);
+await replaceExact(
+  "README.md",
+  /\(`@v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?`\)/,
+  `(\`@v${version}\`)`,
+);
+
+// The composite action pins the published CLI; keep the pin in lockstep with the
+// package version so a released action never references an unpublished npm version.
+await replaceExact(
+  "action.yml",
+  /agentfence-cli@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/,
+  `agentfence-cli@${version}`,
+);
 
 console.log(`Bumped AgentFence OSS packages and CLI version to ${version}`);

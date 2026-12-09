@@ -13,7 +13,7 @@ AgentFence parses GitHub Actions workflows (`.github/workflows/*.yml`), GitHub A
 
 ## Quick Start
 
-Scan any repository locally with `npx` (requires Node.js 22+, zero source code leaves your terminal or CI runner):
+Scan any repository locally with `npx` (requires Node.js 22.12+, zero source code leaves your terminal or CI runner):
 
 ```bash
 # Scan .github/workflows, .mcp.json, and agent configs with human-readable output
@@ -67,13 +67,16 @@ Teams often assume checking for `pull_request_target` or direct `${{ github.even
 ## CLI Usage & Exit Codes
 
 ```text
-Usage: agentfence [--format json|sarif|text] [path ...]
-Defaults to discovering workflows under .github/workflows.
+Usage: agentfence [--format text|sarif|json] [path ...]
+Scans GitHub Actions workflows, agent configs, and MCP files for
+prompt-injection paths (AF001–AF008). Default format: text.
+Without paths, discovers workflows under .github/workflows.
+Docs: https://agentfence.tensorjetai.com/rules/
 ```
 
 | Flag                           | Default | Description                                                                                             |
 | :----------------------------- | :------ | :------------------------------------------------------------------------------------------------------ |
-| `--format <json\|sarif\|text>` | `json`  | Output format (`text` for terminal review, `json` for automation, `sarif` for GitHub Code Scanning).    |
+| `--format <text\|sarif\|json>` | `text`  | Output format (`text` for terminal review, `json` for automation, `sarif` for GitHub Code Scanning).    |
 | `[path ...]`                   | `.`     | Repository root, `.github/workflows` directory, or individual `.yml` / `.yaml` / `.md` / `.json` files. |
 | `--version`                    | —       | Print analyzer CLI version and exit `0`.                                                                |
 | `--help`                       | —       | Print CLI usage and exit `0`.                                                                           |

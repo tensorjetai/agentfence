@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { analyzeLocalPaths, runCli } from "../src/cli.js";
+import { analyzeLocalPaths, runCli, USAGE_HINT } from "../src/cli.js";
 
 const fixture = "packages/analyzer/test/fixtures/providers/";
 const vulnerableWorkflow = `on: pull_request
@@ -88,7 +88,7 @@ jobs:
     expect((await runCli(["--upload", "workflow.yml"])).exitCode).toBe(2);
   });
 
-  it("renders concise text reports while keeping JSON as the default format", async () => {
+  it("renders concise text reports with docs links and makes text the default format", async () => {
     const text = await runCli(["--format", "text", `${fixture}codex-vulnerable.yml`]);
     expect(text.exitCode).toBe(1);
     expect(text.output).toContain("AgentFence analysis: complete");
@@ -96,12 +96,34 @@ jobs:
     expect(text.output).toContain("[CRITICAL] AF001");
     expect(text.output).toContain("Source:");
     expect(text.output).toContain("Remediation:");
+    expect(text.output).toContain("Docs: https://agentfence.tensorjetai.com/rules/#af001");
     const defaultOutput = await runCli([`${fixture}codex-vulnerable.yml`]);
-    expect(
-      JSON.parse(defaultOutput.output).findings.some(
-        (finding: { ruleId: string }) => finding.ruleId === "AF001",
-      ),
-    ).toBe(true);
+    expect(defaultOutput.output).toContain("AgentFence analysis:");
+    expect(defaultOutput.output).toContain("[CRITICAL] AF001");
+    expect(defaultOutput.exitCode).toBe(1);
+  });
+
+  it("embeds rule metadata with helpUri in SARIF output", async () => {
+    const result = await runCli(["--format", "sarif", `${fixture}codex-vulnerable.yml`]);
+    const report = JSON.parse(result.output);
+    const rules: Array<{
+      id: string;
+      shortDescription: { text: string };
+      helpUri: string;
+      defaultConfiguration: { level: string };
+    }> = report.runs[0].tool.driver.rules;
+    expect(rules).toHaveLength(8);
+    const af001 = rules.find((rule) => rule.id === "AF001");
+    expect(af001?.helpUri).toBe("https://agentfence.tensorjetai.com/rules/#af001");
+    expect(af001?.shortDescription.text).toBeTruthy();
+    expect(af001?.defaultConfiguration.level).toBe("error");
+    const af007 = rules.find((rule) => rule.id === "AF007");
+    expect(af007?.defaultConfiguration.level).toBe("warning");
+  });
+
+  it("exports a usage hint for bare binary invocation", () => {
+    expect(USAGE_HINT).toContain("npx agentfence-cli --format text .");
+    expect(USAGE_HINT).toContain("https://agentfence.tensorjetai.com/rules/");
   });
 
   it("prints the package version and exits successfully", async () => {
@@ -137,7 +159,7 @@ jobs:
       await writeFile(join(root, "CLAUDE.md"), "# Claude guidance\n");
       await writeFile(join(root, "GEMINI.md"), "# Gemini guidance\n");
       await writeFile(join(root, ".github/agents/reviewer.md"), "# Reviewer guidance\n");
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       const report = JSON.parse(result.output);
       expect(result.exitCode, result.output).toBe(1);
       expect(report.findings.length).toBeGreaterThan(0);
@@ -150,7 +172,7 @@ jobs:
         "CLAUDE.md",
         "GEMINI.md",
       ]);
-      expect(result.output).toBe((await runCli([], root)).output);
+      expect(result.output).toBe((await runCli(["--format", "json"], root)).output);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -162,17 +184,17 @@ jobs:
       await mkdir(join(root, ".github/workflows"), { recursive: true });
       await writeFile(join(root, ".github/workflows/run.yml"), vulnerableWorkflow);
       await writeFile(join(root, ".agentfence.yml"), "version: 1\nblockingSeverity: high\n");
-      const valid = await runCli([], root);
+      const valid = await runCli(["--format", "json"], root);
       expect(valid.exitCode).toBe(1);
       expect(JSON.parse(valid.output).findings.length).toBeGreaterThan(0);
 
       await writeFile(join(root, ".agentfence.yml"), "version: 99\n");
-      const invalid = await runCli([], root);
+      const invalid = await runCli(["--format", "json"], root);
       expect(invalid.exitCode).toBe(2);
       expect(JSON.parse(invalid.output).diagnostics[0].code).toBe("invalid-policy");
 
       await writeFile(join(root, ".agentfence.yml"), `version: 1\n#${"x".repeat(65_536)}`);
-      const oversized = await runCli([], root);
+      const oversized = await runCli(["--format", "json"], root);
       expect(oversized.exitCode).toBe(2);
       expect(JSON.parse(oversized.output).diagnostics[0].code).toBe("invalid-policy");
     } finally {
@@ -187,7 +209,7 @@ jobs:
       await mkdir(join(root, ".github/workflows"), { recursive: true });
       await writeFile(join(outside, "secret.yml"), "permissions: write-all\njobs: {}\n");
       await symlink(outside, join(root, ".github/workflows/external"), "dir");
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       expect(result.exitCode).toBe(2);
       expect(JSON.parse(result.output).findings).toEqual([]);
       expect(JSON.parse(result.output).diagnostics[0].code).toBe("symlink-skipped");
@@ -202,7 +224,7 @@ jobs:
     try {
       await mkdir(join(root, ".github/workflows"), { recursive: true });
       await writeFile(join(root, ".github/workflows/large.yml"), `#${"x".repeat(1_000_000)}`);
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       expect(result.exitCode).toBe(2);
       expect(JSON.parse(result.output).diagnostics[0].code).toBe("file-too-large");
     } finally {
@@ -223,7 +245,7 @@ jobs:
         `on:\n  workflow_call:\n    inputs:\n      prompt: {}\njobs:\n  run:\n    steps:\n      - uses: openai/codex-action@v1\n        with:\n          openai-api-key: \${{ secrets.OPENAI_API_KEY }}\n          prompt: \${{ inputs.prompt }}\n`,
       );
 
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       const report = JSON.parse(result.output);
       expect(result.exitCode, result.output).toBe(1);
       expect(
@@ -236,7 +258,7 @@ jobs:
         join(root, ".github/workflows/root.yml"),
         "on: pull_request\npermissions: write-all\njobs:\n  child:\n    uses: ./.github/workflows/child.yml\n    with:\n      prompt: trusted text\n",
       );
-      const literal = JSON.parse((await runCli([], root)).output);
+      const literal = JSON.parse((await runCli(["--format", "json"], root)).output);
       expect(
         literal.findings.some(
           (finding: { severity: string; path: string }) =>
@@ -255,7 +277,7 @@ jobs:
       await mkdir(join(outside, "workflows"), { recursive: true });
       await writeFile(join(outside, "workflows/secret.yml"), vulnerableWorkflow);
       await symlink(outside, join(root, ".github"), "dir");
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       const report = JSON.parse(result.output);
       expect(result.exitCode).toBe(2);
       expect(report.findings).toEqual([]);
@@ -277,7 +299,7 @@ jobs:
       for (let index = 0; index < 11; index++) {
         await writeFile(join(root, `.github/workflows/${index}.yml`), `#${"x".repeat(999_999)}`);
       }
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       expect(result.exitCode).toBe(2);
       expect(
         JSON.parse(result.output).diagnostics.some(
@@ -301,17 +323,17 @@ jobs:
       // No policy file at all: the threshold falls back to `low`, so a high-only
       // finding still blocks. This is the case the README's "Blocks by default"
       // column does NOT describe, and the reason that column carries a footnote.
-      const noPolicy = await runCli([], root);
+      const noPolicy = await runCli(["--format", "json"], root);
       expect(noPolicy.exitCode).toBe(1);
       expect(JSON.parse(noPolicy.output).findings.length).toBeGreaterThan(0);
 
       await writeFile(join(root, ".agentfence.yml"), "version: 1\nblockingSeverity: critical\n");
-      const belowCritical = await runCli([], root);
+      const belowCritical = await runCli(["--format", "json"], root);
       expect(belowCritical.exitCode).toBe(0);
       expect(JSON.parse(belowCritical.output).findings.length).toBeGreaterThan(0);
 
       await writeFile(join(root, ".agentfence.yml"), "version: 1\nblockingSeverity: high\n");
-      const atHigh = await runCli([], root);
+      const atHigh = await runCli(["--format", "json"], root);
       expect(atHigh.exitCode).toBe(1);
 
       await writeFile(
@@ -322,12 +344,12 @@ jobs:
         join(root, ".mcp.json"),
         JSON.stringify({ mcpServers: { db: { command: "npx", args: ["db-server"] } } }),
       );
-      const mediumUnderHigh = await runCli([], root);
+      const mediumUnderHigh = await runCli(["--format", "json"], root);
       expect(mediumUnderHigh.exitCode).toBe(0);
       expect(JSON.parse(mediumUnderHigh.output).findings[0]?.ruleId).toBe("AF007");
 
       await writeFile(join(root, ".agentfence.yml"), "version: 1\nblockingSeverity: medium\n");
-      const mediumUnderMedium = await runCli([], root);
+      const mediumUnderMedium = await runCli(["--format", "json"], root);
       expect(mediumUnderMedium.exitCode).toBe(1);
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -354,7 +376,7 @@ jobs:
         join(root, ".github/workflows/caller.yml"),
         "on: pull_request_target\npermissions:\n  contents: write\njobs:\n  gated:\n    if: ${{ github.event.pull_request.author_association == 'OWNER' }}\n    uses: ./.github/workflows/child-gated.yml\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}\n  open:\n    uses: ./.github/workflows/child-open.yml\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}\n  composite_check:\n    steps:\n      - uses: ./.github/actions/checkout-wrap\n        with:\n          ref: ${{ github.event.pull_request.head.ref }}\n",
       );
-      const result = await runCli([], root);
+      const result = await runCli(["--format", "json"], root);
       const report = JSON.parse(result.output);
       expect(report.completeness).toBe("complete");
       const has = (rule: string, path: string) =>

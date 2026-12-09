@@ -1,11 +1,11 @@
 {
   "name": "@agentfence/analyzer",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Deterministic static security analyzer for AI agents, MCP servers, and GitHub Actions workflows",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "bin": {
     "agentfence": "./dist/cli-entry.js",

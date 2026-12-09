@@ -15,18 +15,22 @@ describe("local Action contract", () => {
     );
   });
 
-  it("builds scanner dependencies at the action checkout with install scripts disabled", () => {
+  it("runs the pinned published CLI instead of building from source", () => {
     const action = parse(readFileSync("action.yml", "utf8"));
-    const build = action.runs.steps.find(
-      (step: { name?: string }) => step.name === "Build scanner",
+    expect(action.runs.steps.some((step: { name?: string }) => step.name === "Build scanner")).toBe(
+      false,
     );
-    expect(build["working-directory"]).toBe("${{ github.action_path }}");
-    expect(build.run).toContain("corepack pnpm install");
+    const scan = action.runs.steps.find((step: { id?: string }) => step.id === "scan");
+    expect(scan.run).toContain("npx --yes");
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+    expect(scan.run).toContain(`agentfence-cli@${pkg.version}`);
+    expect(scan.run).not.toContain("pnpm install");
+    expect(scan.run).toContain("GITHUB_STEP_SUMMARY");
+    expect(action.inputs["fail-on-findings"].default).toBe("false");
     expect(
       action.runs.steps.some((step: { uses?: string }) =>
         step.uses?.startsWith("pnpm/action-setup"),
       ),
     ).toBe(false);
-    expect(build.run).toContain("--frozen-lockfile --ignore-scripts");
   });
 });

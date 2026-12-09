@@ -1,18 +1,30 @@
-name: AgentFence local workflow scan
-description: Analyze local AI workflows and produce SARIF without uploading source.
+name: AgentFence — prompt-injection checks for AI agent workflows
+description: >-
+  Scan GitHub Actions workflows, MCP configs, and agent settings for
+  prompt-injection and prompt-to-script paths (AF001-AF008). Runs the published
+  agentfence-cli on the runner; source code is never uploaded. Reports findings
+  in plain English and fails the job only when fail-on-findings is true.
 branding:
   icon: "shield"
   color: "green"
 inputs:
   path:
     description: Repository-relative workflow file or directory to scan.
-    default: .
+    default: "."
+  fail-on-findings:
+    description: >-
+      Set to "true" to fail the job when findings are reported. The default
+      "false" reports findings without blocking, so a repository's first run is
+      informative instead of red.
+    default: "false"
 outputs:
   sarif-file:
     description: Absolute path to the generated SARIF report.
     value: ${{ steps.scan.outputs.sarif-file }}
   exit-code:
-    description: 0 for no findings, 1 for findings, 2 for incomplete analysis.
+    description: >-
+      Effective exit code after fail-on-findings is applied: 0 for no blocking
+      findings (or reporting-only mode), 1 for findings, 2 for incomplete analysis.
     value: ${{ steps.scan.outputs.exit-code }}
 runs:
   using: composite
@@ -20,23 +32,36 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version: 24
-    - name: Build scanner
-      shell: bash
-      working-directory: ${{ github.action_path }}
-      run: |
-        corepack pnpm install --frozen-lockfile --ignore-scripts
-        corepack pnpm --filter '@agentfence/analyzer...' build
-    - name: Scan local workflows
+    - name: Scan workflows with AgentFence
       id: scan
       shell: bash
       working-directory: ${{ github.workspace }}
       env:
-        AGENTFENCE_ACTION_PATH: ${{ github.action_path }}
         AGENTFENCE_INPUT_PATH: ${{ inputs.path }}
+        AGENTFENCE_FAIL_ON_FINDINGS: ${{ inputs['fail-on-findings'] }}
       run: |
+        # Published npm CLI, pinned. Bump together with releases:
+        #   pnpm version:bump <semver>  (scripts/bump-version.mjs rewrites this pin)
+        cli="agentfence-cli@0.1.10"
         report="$RUNNER_TEMP/agentfence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sarif"
+        text_report="$RUNNER_TEMP/agentfence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.txt"
         status=0
-        node "$AGENTFENCE_ACTION_PATH/packages/analyzer/dist/src/cli-entry.js" --format sarif "$AGENTFENCE_INPUT_PATH" > "$report" || status=$?
+        npx --yes "$cli" --format sarif "$AGENTFENCE_INPUT_PATH" > "$report" || status=$?
+        # Report-first: findings go to the log and the job summary regardless of
+        # gating, so a red X is never opaque. The text scan is display-only; the
+        # SARIF scan above decides the effective status.
+        npx --yes "$cli" --format text "$AGENTFENCE_INPUT_PATH" > "$text_report" 2>&1 || true
+        cat "$text_report"
+        {
+          echo "## AgentFence"
+          echo
+          echo '```'
+          cat "$text_report"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$AGENTFENCE_FAIL_ON_FINDINGS" != "true" ] && [ "$status" -ne 0 ]; then
+          status=0
+        fi
         echo "sarif-file=$report" >> "$GITHUB_OUTPUT"
         echo "exit-code=$status" >> "$GITHUB_OUTPUT"
         exit "$status"

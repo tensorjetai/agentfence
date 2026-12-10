@@ -15,7 +15,7 @@ const MAX_INPUT_BYTES = 1_000_000;
 const MAX_REPOSITORY_BYTES = 10_000_000;
 const MAX_PREPARED_WORKFLOWS = 2_000;
 const POLICY_PATH = ".agentfence.yml";
-const SCANNER_VERSION = "0.2.0";
+const SCANNER_VERSION = "0.2.1";
 const RULES_PAGE_URL = "https://agentfence.tensorjetai.com/rules/";
 
 /** Printed by the binary when invoked with no arguments, instead of scanning. */

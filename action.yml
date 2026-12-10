@@ -42,15 +42,25 @@ runs:
       run: |
         # Published npm CLI, pinned. Bump together with releases:
         #   pnpm version:bump <semver>  (scripts/bump-version.mjs rewrites this pin)
-        cli="agentfence-cli@0.2.0"
+        cli="agentfence-cli@0.2.1"
+        # AGENTFENCE_CLI overrides the pinned npm CLI for repo self-tests and
+        # air-gapped runners: it removes the tag-push vs npm-publish race window
+        # that made action-smoke fail ETARGET between release push and publish.
+        run_cli() {
+          if [ -n "${AGENTFENCE_CLI:-}" ]; then
+            node "$AGENTFENCE_CLI" "$@"
+          else
+            npx --yes "$cli" "$@"
+          fi
+        }
         report="$RUNNER_TEMP/agentfence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sarif"
         text_report="$RUNNER_TEMP/agentfence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.txt"
         status=0
-        npx --yes "$cli" --format sarif "$AGENTFENCE_INPUT_PATH" > "$report" || status=$?
+        run_cli --format sarif "$AGENTFENCE_INPUT_PATH" > "$report" || status=$?
         # Report-first: findings go to the log and the job summary regardless of
         # gating, so a red X is never opaque. The text scan is display-only; the
         # SARIF scan above decides the effective status.
-        npx --yes "$cli" --format text "$AGENTFENCE_INPUT_PATH" > "$text_report" 2>&1 || true
+        run_cli --format text "$AGENTFENCE_INPUT_PATH" > "$text_report" 2>&1 || true
         cat "$text_report"
         {
           echo "## AgentFence"

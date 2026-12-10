@@ -52,8 +52,21 @@ jobs:
               steps:
                 - run: echo ok
           EOF
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build scanner from this checkout
+        working-directory: scanner
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
       - uses: ./scanner
         id: scan
+        env:
+          AGENTFENCE_CLI: ${{ github.workspace }}/scanner/packages/analyzer/dist/cli-entry.js
       - name: Check SARIF and exit code
         env:
           SCAN_EXIT: ${{ steps.scan.outputs.exit-code }}

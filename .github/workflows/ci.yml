@@ -52,15 +52,15 @@ jobs:
               steps:
                 - run: echo ok
           EOF
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.30.0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Build scanner from this checkout
         working-directory: scanner
         run: |
+          # corepack honours scanner/package.json's packageManager; pnpm/action-setup
+          # would collide with the caller repo's own packageManager field.
+          corepack enable
           pnpm install --frozen-lockfile
           pnpm build
       - uses: ./scanner

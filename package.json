@@ -24,7 +24,7 @@
     "publish:npm": "node scripts/publish-npm.mjs"
   },
   "devDependencies": {
-    "@types/node": "^24.3.0",
+    "@types/node": "^26.6.11",
     "prettier": "^3.9.6",
     "tsx": "^4.23.11",
     "typescript": "5.9.3",

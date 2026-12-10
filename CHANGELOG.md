@@ -2,6 +2,18 @@
 
 All notable changes to AgentFence are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-10
+
+### Fixed
+
+- Action-smoke self-tests (and every dependabot PR run) resolved the scanner through the
+  pinned npm CLI, so any run between a tag push and the npm publish landing died with
+  ETARGET (exit 4). The action now honours `AGENTFENCE_CLI` for a local-CLI path —
+  action-smoke builds the checkout and uses it — while keeping the pinned npx path for
+  users; the release race window is gone.
+- Action-smoke builds via corepack: `pnpm/action-setup` collided with the caller repo's
+  own `packageManager` field ("Multiple versions of pnpm specified").
+
 ## [0.2.0] - 2026-12-09
 
 Depth-hardening wave driven by the 161-case evasion corpus (`pnpm test:evasion`): per-rule
